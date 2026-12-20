@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หยางฉิน คลินิกแพทย์แผนจีน - ระบบจัดการคลินิก (v16)</title>
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & BASE STYLES (Jade Green - Warm Cream - Gold)
+       ===================================================================== */
+    :root {
+      --primary: #2d5a47;
+      --primary-mid: #3a7059;
+      --primary-light: #ebf3ef;
+      --sage-border: #c5dad0;
+      --cream-bg: #f8f7f3;
+      --card-bg: #ffffff;
+      --gold: #b8860b;
+      --gold-light: #fcf6e8;
+      --gold-border: #e6d2a2;
+      --red: #c0392b;
+      --red-light: #fdecea;
+      --red-border: #f5c6cb;
+      --text: #222e28;
+      --text-muted: #5d6e66;
+      --border: #dfe5e1;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(45, 90, 71, 0.06);
+      --sel-bg: #fef3c7;
+      --sel-border: #d4a017;
+      --sel-text: #222e28;
+      --accent-proc-bg: #f3f9f6;
+      --accent-proc-border: #8ab8a3;
+      --accent-herb-bg: #fdf8ee;
+      --accent-herb-border: #d9b66a;
+      --accent-course-bg: #f1f5f9;
+      --accent-course-border: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Thonburi', 'Leelawadee UI', 'Tahoma', sans-serif;
+      background: var(--cream-bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 14px;
+      padding-bottom: 56px;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-mid) 100%);
+      color: #fff;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 17px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { font-size: 11.5px; opacity: 0.9; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .save-badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    /* Navigation Tabs */
+    .nav-wrap {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 72px;
+      z-index: 90;
+    }
+    .nav-tabs {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      overflow-x: auto;
+      gap: 6px;
+      padding: 8px 12px;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .nav-tab:hover { background: var(--primary-light); color: var(--primary); }
+    .nav-tab.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(45, 90, 71, 0.22);
+    }
+
+    /* Sticky Patient Bar on OPD */
+    .opd-sticky-patient {
+      position: sticky;
+      top: 122px;
+      z-index: 80;
+      background: linear-gradient(135deg, #fffdf5 0%, var(--primary-light) 100%);
+      border: 2px solid var(--gold-border);
+      border-left: 6px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(20, 38, 30, 0.10);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .opd-sticky-patient { top: 8px; }
+      .nav-wrap { top: 0; position: static; }
+    }
+
+    /* Layout & Cards */
+    .container { max-width: 1280px; margin: 16px auto; padding: 0 12px; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-size: 16px; font-weight: 700; color: var(--primary); }
+
+    /* Grids */
+    .grid { display: grid; gap: 12px; }
+    .g-2 { grid-template-columns: repeat(2, 1fr); }
+    .g-3 { grid-template-columns: repeat(3, 1fr); }
+    .g-4 { grid-template-columns: repeat(4, 1fr); }
+    .g-5 { grid-template-columns: repeat(5, 1fr); }
+    @media (max-width: 960px) {
+      .g-4, .g-5 { grid-template-columns: repeat(2, 1fr); }
+      .g-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .g-2, .g-3, .g-4, .g-5 { grid-template-columns: 1fr; }
+    }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+    input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="tel"], input[type="color"], select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    input[type="color"] { padding: 2px; height: 34px; width: 52px; cursor: pointer; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(45, 90, 71, 0.12);
+    }
+    textarea { resize: vertical; min-height: 60px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 8px 14px; border-radius: 8px; border: 1px solid transparent;
+      font-family: inherit; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+      user-select: none; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-mid); }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-gold:hover { background: #9a6f08; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: var(--primary-light); border-color: var(--sage-border); color: var(--primary); }
+    .btn-danger { background: var(--red-light); color: var(--red); border-color: var(--red-border); }
+    .btn-danger:hover { background: var(--red); color: #fff; }
+    .btn-ghost-white { background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.3); }
+    .btn-ghost-white:hover { background: rgba(255,255,255,0.28); }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+    .btn-xs { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge-green { background: var(--primary-light); color: var(--primary); border: 1px solid var(--sage-border); }
+    .badge-gold { background: var(--gold-light); color: #8c6506; border: 1px solid var(--gold-border); }
+    .badge-red { background: var(--red-light); color: var(--red); border: 1px solid var(--red-border); }
+    .badge-count { background: #e74c3c; color: #fff; border-radius: 12px; padding: 1px 7px; font-size: 11px; font-weight: 700; margin-left: 3px; }
+
+    /* Choice Cards */
+    .choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .choice-card {
+      border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      background: #fff; transition: all 0.15s; user-select: none;
+    }
+    .choice-card:hover { border-color: var(--primary); background: var(--primary-light); }
+    .choice-card.selected {
+      border-color: var(--sel-border) !important;
+      background: var(--sel-bg) !important;
+      color: var(--sel-text) !important;
+      box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.14) !important;
+    }
+    .choice-check {
+      width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .choice-card.selected .choice-check { background: var(--primary) !important; border-color: var(--primary) !important; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #fff; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: var(--primary-light); color: var(--primary); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafcfa; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+
+    .dbl-name { color: var(--primary); font-weight: 700; cursor: pointer; text-decoration: underline dotted rgba(45, 90, 71, 0.55); user-select: none; }
+    .dbl-name:hover { color: var(--gold); }
+
+    /* Search & Combo */
+    .search-box { position: relative; }
+    .search-results {
+      position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid var(--sage-border);
+      border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); z-index: 60; max-height: 250px; overflow-y: auto; margin-top: 4px; display: none;
+    }
+    .search-results.open { display: block; }
+    .search-item { padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .search-item:hover { background: var(--primary-light); }
+    .search-item:last-child { border-bottom: none; }
+
+    .combo-wrap { position: relative; display: flex; }
+    .combo-wrap input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .combo-arrow { border: 1px solid var(--border); border-left: none; background: var(--cream-bg); padding: 0 13px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; cursor: pointer; font-size: 14px; color: var(--primary); font-weight: 700; }
+    .combo-menu { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid var(--sage-border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.14); z-index: 65; margin-top: 4px; overflow: hidden; display: none; }
+    .combo-menu.open { display: block; }
+    .combo-opt { padding: 9px 12px; cursor: pointer; font-size: 13.5px; border-bottom: 1px solid var(--border); }
+    .combo-opt:hover { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+
+    /* Body Map & Pain Score */
+    .bodymap-wrap { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 860px) { .bodymap-wrap { grid-template-columns: 1fr; } }
+    .svg-box { background: #fdfcf9; border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .svg-box svg { width: 100%; max-width: 560px; height: auto; cursor: crosshair; display: block; margin: 0 auto; }
+    .region-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .side-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: var(--gold-light); border: 1px solid var(--gold-border); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; }
+    .pain-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pain-tag { background: var(--red-light); color: var(--red); border: 1px solid var(--red-border); padding: 3px 9px; border-radius: 16px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .pain-tag button { background: none; border: none; color: var(--red); cursor: pointer; font-weight: 700; }
+
+    .pain-score-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .ps-btn { width: 38px; height: 38px; border-radius: 8px; border: 1.5px solid var(--border); font-weight: 700; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.15s, border-color 0.15s; }
+    .ps-btn.ps-g0 { background: #eaf4ee; border-color: #b7d7c4; color: #2d5a47; }
+    .ps-btn.ps-g1 { background: #f2f5ea; border-color: #cbd7b2; color: #435e28; }
+    .ps-btn.ps-g2 { background: #fbf5e6; border-color: #e4d19f; color: #7a5c14; }
+    .ps-btn.ps-g3 { background: #fceee6; border-color: #e8bfa7; color: #8c451d; }
+    .ps-btn.ps-g4 { background: #f9eae8; border-color: #dfb2ad; color: #8a2c24; }
+    .ps-btn.active { outline: 2.5px solid var(--primary); outline-offset: 1px; filter: brightness(0.92); }
+
+    /* Clinical & Billing Zones */
+    .cc-highlight-box { background: #fffdf5; border: 2px solid var(--gold-border); border-left: 6px solid var(--gold); border-radius: 10px; padding: 12px 14px; }
+    .cc-highlight-box label { color: #7d5806 !important; font-size: 13.5px !important; font-weight: 800 !important; }
+    .alert-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .alert-chip-box { flex: 1; min-width: 220px; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+    .alert-chip-box.allergy-box { background: #fdf2f1; border: 1.5px solid #e6b0aa; border-left: 5px solid #c0392b; }
+    .alert-chip-box.disease-box { background: #f4f7fb; border: 1.5px solid #bdd0e6; border-left: 5px solid #2b6cb0; }
+    .billing-zone { border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .billing-zone.proc-zone { background: var(--accent-proc-bg); border: 1.5px solid var(--accent-proc-border); }
+    .billing-zone.herb-zone { background: var(--accent-herb-bg); border: 1.5px solid var(--accent-herb-border); }
+    .billing-zone.course-zone { background: var(--accent-course-bg); border: 1.5px solid var(--accent-course-border); }
+    .billing-summary-box { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: linear-gradient(135deg, var(--primary-light) 0%, #ffffff 100%); border: 2px solid var(--sage-border); padding: 16px 18px; border-radius: 12px; }
+
+    /* Stats, Media, Avatars, Camera, Acupoints, Themes & Master-Detail */
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+    .stat-label { font-size: 12.5px; color: var(--text-muted); font-weight: 600; }
+    .stat-val { font-size: 21px; font-weight: 800; color: var(--primary); }
+    .stat-sub { font-size: 12px; color: var(--text-muted); }
+    .bar-row { margin-bottom: 10px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+    .bar-track { height: 10px; background: var(--primary-light); border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 6px; }
+    .bar-fill.gold { background: var(--gold); }
+
+    .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .media-card { border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+    .media-thumb { width: 100%; height: 102px; object-fit: cover; border-radius: 7px; background: #141a17; cursor: pointer; display: block; }
+    .media-caption-inp { font-size: 12px !important; padding: 5px 7px !important; }
+
+    .avatar-circle { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid var(--sage-border); background: var(--primary-light); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+    .avatar-circle.sm { width: 38px; height: 38px; border-width: 1.5px; }
+    .avatar-circle.lg { width: 82px; height: 82px; border-width: 2.5px; }
+    .avatar-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--cream-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+    .camera-stage { width: 100%; max-height: 360px; background: #0c120f; border-radius: 12px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; }
+    .camera-stage video { width: 100%; max-height: 360px; object-fit: cover; display: block; }
+    .rec-pill { position: absolute; top: 10px; left: 10px; background: #c0392b; color: #fff; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+
+    .acu-card { border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; background: #fff; margin-bottom: 12px; }
+    .syndrome-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--sage-border); background: var(--primary-light); font-size: 12.5px; cursor: pointer; margin: 3px; }
+    .syndrome-chip.picked { background: var(--sel-bg); border-color: var(--sel-border); font-weight: 700; }
+
+    .master-detail-wrap { display: grid; grid-template-columns: 330px 1fr; gap: 14px; align-items: start; }
+    .master-detail-wrap.sidebar-hidden { grid-template-columns: 1fr; }
+    .master-detail-wrap.sidebar-hidden .master-sidebar { display: none; }
+    .master-sidebar { position: sticky; top: 126px; max-height: calc(100vh - 148px); display: flex; flex-direction: column; overflow: hidden; }
+    .master-list-scroll { overflow-y: auto; padding-right: 4px; max-height: 58vh; }
+    .master-filter-row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .queue-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; background: #fff; transition: all 0.15s; }
+    .queue-item:hover { border-color: var(--primary); background: var(--primary-light); }
+    .queue-item.active { border-color: var(--primary); background: var(--primary-light); box-shadow: 0 0 0 2px rgba(45,90,71,0.14); }
+    .queue-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    @media (max-width: 880px) {
+      .master-detail-wrap { grid-template-columns: 1fr; }
+      .master-sidebar { position: static; max-height: none; }
+      .master-list-scroll { max-height: 280px; }
+    }
+
+    .theme-swatch { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; background: #fff; }
+    .theme-swatch.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(45,90,71,0.16); }
+    .swatch-dots { display: flex; gap: 3px; }
+    .swatch-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(20, 38, 30, 0.55); z-index: 200; display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 780px;
+      max-height: 90vh; overflow-y: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-box.opd-modal-wide { max-width: 960px; }
+    .modal-head {
+      background: var(--primary); color: #fff; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 5;
+    }
+    .modal-body { padding: 16px; }
+    .toast { position: fixed; bottom: 20px; right: 20px; z-index: 300; background: var(--primary); color: #fff; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 13.5px; opacity: 0; pointer-events: none; transform: translateY(12px); transition: all 0.25s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* 2-Page OPD Card Preview & Print */
+    #printArea { display: none; }
+    .opd-sheet-page {
+      font-family: 'Thonburi', 'Leelawadee UI', Tahoma, sans-serif;
+      color: #111;
+      background: #fff;
+      max-width: 900px;
+      margin: 0 auto;
+      word-break: normal;
+      overflow-wrap: anywhere;
+    }
+    .opd-p1-top {
+      display: grid;
+      grid-template-columns: minmax(190px, 1.05fr) minmax(200px, 1.2fr) minmax(160px, 0.9fr);
+      gap: 12px;
+      border-bottom: 2.5px solid #222;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      align-items: start;
+    }
+    .opd-pill-box {
+      border: 2px solid #222;
+      border-radius: 14px;
+      padding: 6px 12px;
+      text-align: center;
+      font-weight: 700;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+    .opd-line-row { font-size: 12.5px; line-height: 1.85; border-bottom: 2px solid #222; padding-bottom: 8px; margin-bottom: 10px; }
+    .opd-p1-body { display: grid; grid-template-columns: minmax(260px, 1.05fr) minmax(260px, 1.2fr); gap: 14px; align-items: start; }
+    .opd-chk { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-size: 12px; white-space: nowrap; }
+    .opd-chk-box { display: inline-block; width: 11px; height: 11px; border: 1.5px solid #222; border-radius: 50%; text-align: center; line-height: 10px; font-size: 9px; font-weight: 700; }
+    .opd-chk-box.on { background: #222; color: #fff; }
+    .opd-p2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .opd-p2-slot { border: 1.5px solid #9db4a9; border-radius: 10px; padding: 10px 12px 12px; font-size: 12px; line-height: 1.65; background: #fcfdfb; }
+    .opd-p2-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; font-weight: 700; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px dashed #b9c9c1; }
+    .opd-p2-body { display: grid; grid-template-columns: 165px 1fr; gap: 10px; align-items: start; }
+    @media (max-width: 760px) {
+      .modal-box.opd-modal-wide { max-width: 100%; border-radius: 10px; }
+      .modal-box.opd-modal-wide .modal-body { padding: 10px; }
+      .opd-p1-top, .opd-p1-body, .opd-p2-grid, .opd-p2-body { grid-template-columns: 1fr; }
+      .opd-sheet-page { font-size: 13px; }
+    }
+    @media print {
+      #globalErrBanner, .opd-sticky-patient, body > *:not(#printArea) { display: none !important; }
+      #printArea { display: block !important; background: #fff; color: #000; padding: 10px; }
+      .opd-sheet-page { page-break-after: always; break-after: page; }
+      .opd-sheet-page:last-child { page-break-after: auto; break-after: auto; }
+      .print-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .print-table th, .print-table td { border: 1px solid #333; padding: 5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="globalErrBanner" style="display:none; background:#fdecea; color:#7b241c; border-bottom:2px solid #c0392b; padding:10px 16px; font-size:13px; font-weight:700; z-index:9999; position:relative;"></div>
+  <script>
+    (function(){
+      function showErr(msg){
+        var el = document.getElementById('globalErrBanner');
+        if (!el) return;
+        el.style.display = 'flex';
+        el.style.justifyContent = 'space-between';
+        el.style.alignItems = 'center';
+        el.style.gap = '10px';
+        el.innerHTML = '<span>⚠ ตรวจพบข้อผิดพลาดของสคริปต์: ' + String(msg || '').replace(/</g, '&lt;') + '</span>' +
+          '<button type="button" id="dismissErrBtn" style="background:#c0392b;color:#fff;border:none;border-radius:6px;padding:3px 9px;cursor:pointer;font-weight:700;">ซ่อน</button>';
+        var btn = document.getElementById('dismissErrBtn');
+        if (btn) btn.onclick = function(){ el.style.display = 'none'; };
+      }
+      window.addEventListener('error', function(e){
+        showErr((e && e.message ? e.message : 'Error') + (e && e.lineno ? ' (บรรทัด ' + e.lineno + ')' : ''));
+      });
+      window.addEventListener('unhandledrejection', function(e){
+        showErr(e && e.reason ? (e.reason.message || String(e.reason)) : 'Promise rejected');
+      });
+    })();
+  </script>
+
+  <!-- Top Header Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div id="headerLogoSlot" style="flex-shrink:0;"></div>
+        <div>
+          <div class="brand-title">หยางฉิน คลินิกแพทย์แผนจีน</div>
+          <div class="brand-sub">2 หมู่ 6 ต.บางระจัน อ.ค่ายบางระจัน จ.สิงห์บุรี 16150 • โทร. 089-082-8493</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="save-badge" id="dayThemeBadge">🎨 ธีมตามวัน</span>
+        <span class="save-badge" id="saveStatus">✓ บันทึกอัตโนมัติแล้ว --:--</span>
+        <button type="button" class="btn btn-ghost-white btn-sm" data-action="backup-json">💾 สำรองข้อมูล</button>
+        <button type="button" class="btn btn-ghost-white btn-sm" data-action="trigger-restore">📂 กู้คืนข้อมูล</button>
+        <input type="file" id="restoreFileInput" accept=".json" style="display:none;">
+        <button type="button" class="btn btn-gold btn-sm" data-action="open-appt">
+          📅 ตารางนัดคนไข้ <span class="badge-count" id="todayApptCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 8 Main Navigation Tabs -->
+  <nav class="nav-wrap">
+    <div class="nav-tabs" id="navTabs">
+      <button type="button" class="nav-tab active" data-action="switch-page" data-page="opd">1. บันทึกการรักษา (OPD)</button>
+      <button type="button" class="nav-tab" data-action="switch-page" data-page="profile">2. ตรวจวันนี้ &amp; ประวัติ</button>
+      <button type="button" class="nav-tab" data-action="switch-page" data-page="monthly">3. ทะเบียนรายเดือน</button>
+      <button type="button" class="nav-tab" data-action="switch-page" data-page="hn">4. ทะเบียนเวชระเบียน (HN)</button>
+      <button type="button" class="nav-tab" data-action="switch-page" data-page="finance">5. รายรับ-รายจ่าย</button>
+      <button type="button" class="nav-tab" data-action="switch-page" data-page="settings">6. คลังยาจีน &amp; ตั้งค่า</button>
+      <button type="button" class="nav-tab" data-action="switch-page" data-page="acupoints">7. คลังจุดฝังเข็ม (24 โรค)</button>
+      <button type="button" class="nav-tab" data-action="switch-page" data-page="courses">8. คอร์สคนไข้</button>
+    </div>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="container" id="appRoot"></main>
+
+  <!-- Modal, Toast & Print Area -->
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" id="modalBox"></div></div>
+  <div class="toast" id="toastEl"></div>
+  <div id="printArea"></div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // =====================================================================
+      // 1. CONSTANTS, DAY THEMES & DEFAULT CATALOGS
+      // =====================================================================
+      const STORAGE_KEY = 'yangqin_tcm_clinic_v16';
+      const THAI_MONTHS = [
+        'มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+        'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'
+      ];
+
+      const DEFAULT_PROCEDURES = [
+        { id: 'proc_1', name: 'ฝังเข็มรักษาโรค', price: 350, treatKey: 'acupuncture' },
+        { id: 'proc_2', name: 'ฝังเข็มความงาม', price: 500, treatKey: 'acupuncture' },
+        { id: 'proc_3', name: 'ครอบแก้ว', price: 300, treatKey: 'cupping' },
+        { id: 'proc_4', name: 'ฝังเข็มรักษาโรค + ครอบแก้ว', price: 600, treatKey: 'acupuncture_cupping' },
+        { id: 'proc_5', name: 'กัวซาตัว (เสริม)', price: 100, treatKey: 'guasha' }
+      ];
+
+      const DEFAULT_HERBS = [
+        { id: 'herb_1', name: '逍遥散', form: 'ยาเคอลี่', benefit: 'คลายเครียด ระบายตับ', price: 1050, stock: 1 },
+        { id: 'herb_2', name: '黄芪桂枝五物汤', form: 'ยาเคอลี่', benefit: 'ชาปลายมือ ปลายเท้า', price: 890, stock: 1 },
+        { id: 'herb_3', name: 'PW แคป 4*2 (100)', form: 'ยาสำเร็จรูป', benefit: 'ไอจากกรดไหลย้อน', price: 500, stock: 2 },
+        { id: 'herb_4', name: 'PS ลูกกลอน 5*3 (200)', form: 'ยาสำเร็จรูป', benefit: 'ผิวเว่ยหวงฉี ลูกกลอน', price: 500, stock: 1 },
+        { id: 'herb_5', name: 'SJ แคป 3*3 (100)', form: 'ยาสำเร็จรูป', benefit: 'Sijunji jiajian บำรุงชี่ม้าม กระเพาะ *ช่วยย่อย ท้องอืด*', price: 500, stock: 2 },
+        { id: 'herb_6', name: 'น้ำมันเขียว (ขวดเล็ก)', form: 'น้ำมันสมุนไพร', benefit: 'บรรเทาอาการปวดเมื่อย วิงเวียน', price: 35, stock: 10 },
+        { id: 'herb_7', name: 'น้ำมันเขียว (ขวดใหญ่)', form: 'น้ำมันสมุนไพร', benefit: 'บรรเทาอาการปวดเมื่อย วิงเวียน', price: 100, stock: 10 }
+      ];
+
+      const DEFAULT_COURSES = [
+        { id: 'crs_1', name: 'คอร์สฝังเข็มรักษาโรค (5 ครั้ง)', sessions: 5, price: 1650 },
+        { id: 'crs_2', name: 'คอร์สฝังเข็มรักษาโรค (10 ครั้ง)', sessions: 10, price: 3200 },
+        { id: 'crs_3', name: 'คอร์สฝังเข็มความงาม (5 ครั้ง)', sessions: 5, price: 2350 },
+        { id: 'crs_4', name: 'คอร์สฝังเข็มความงาม (10 ครั้ง)', sessions: 10, price: 4400 },
+        { id: 'crs_5', name: 'คอร์สฝังเข็ม + ครอบแก้ว (5 ครั้ง)', sessions: 5, price: 2500 },
+        { id: 'crs_6', name: 'คอร์สฝังเข็ม + ครอบแก้ว (10 ครั้ง)', sessions: 10, price: 4900 }
+      ];
+
+      const BODY_REGIONS = [
+        { id: 'head', label: 'ศีรษะ/คอ', coords: { 'ซ้าย': [{x:58,y:44},{x:58,y:64},{x:186,y:56}], 'ขวา': [{x:72,y:44},{x:72,y:64},{x:326,y:56}], 'ทั้งคู่': [{x:65,y:43},{x:65,y:64},{x:455,y:64}] } },
+        { id: 'shoulder', label: 'บ่า/ไหล่', coords: { 'ซ้าย': [{x:48,y:76},{x:438,y:76}], 'ขวา': [{x:82,y:76},{x:472,y:76}], 'ทั้งคู่': [{x:48,y:76},{x:82,y:76},{x:438,y:76},{x:472,y:76}] } },
+        { id: 'arm', label: 'แขน/ศอก', coords: { 'ซ้าย': [{x:34,y:106},{x:424,y:106}], 'ขวา': [{x:96,y:106},{x:486,y:106}], 'ทั้งคู่': [{x:34,y:106},{x:96,y:106},{x:424,y:106},{x:486,y:106}] } },
+        { id: 'wrist', label: 'ข้อมือ/มือ', coords: { 'ซ้าย': [{x:27,y:141},{x:417,y:141}], 'ขวา': [{x:103,y:141},{x:493,y:141}], 'ทั้งคู่': [{x:27,y:141},{x:103,y:141},{x:417,y:141},{x:493,y:141}] } },
+        { id: 'upper_back', label: 'หลังบน', coords: { 'ซ้าย': [{x:445,y:92}], 'ขวา': [{x:465,y:92}], 'ทั้งคู่': [{x:445,y:92},{x:465,y:92}] } },
+        { id: 'waist', label: 'เอว/หลังล่าง', coords: { 'ซ้าย': [{x:445,y:126}], 'ขวา': [{x:465,y:126}], 'ทั้งคู่': [{x:445,y:126},{x:465,y:126}] } },
+        { id: 'hip', label: 'สะโพก', coords: { 'ซ้าย': [{x:443,y:148},{x:194,y:148}], 'ขวา': [{x:467,y:148},{x:326,y:148}], 'ทั้งคู่': [{x:443,y:148},{x:467,y:148}] } },
+        { id: 'thigh', label: 'ต้นขา', coords: { 'ซ้าย': [{x:53,y:172},{x:443,y:172}], 'ขวา': [{x:77,y:172},{x:467,y:172}], 'ทั้งคู่': [{x:53,y:172},{x:77,y:172},{x:443,y:172},{x:467,y:172}] } },
+        { id: 'knee', label: 'เข่า', coords: { 'ซ้าย': [{x:53,y:198},{x:443,y:198}], 'ขวา': [{x:77,y:198},{x:467,y:198}], 'ทั้งคู่': [{x:53,y:198},{x:77,y:198},{x:443,y:198},{x:467,y:198}] } },
+        { id: 'foot', label: 'น่อง/ข้อเท้า/เท้า', coords: { 'ซ้าย': [{x:52,y:231},{x:442,y:231}], 'ขวา': [{x:78,y:231},{x:468,y:231}], 'ทั้งคู่': [{x:52,y:231},{x:78,y:231},{x:442,y:231},{x:468,y:231}] } },
+        { id: 'chest', label: 'หน้าอก/ท้อง', coords: { 'ซ้าย': [{x:56,y:106}], 'ขวา': [{x:74,y:106}], 'ทั้งคู่': [{x:65,y:106}] } }
+      ];
+
+      const DAY_THEMES = [
+        { day: 0, name: 'วันอาทิตย์', colorName: 'แดงชาดคลินิก', primary: '#8f2d27', mid: '#a93a33', light: '#f9eceb', bg: '#fcf8f7', selBg: '#fde2df', selBorder: '#c0392b', selText: '#4a1512' },
+        { day: 1, name: 'วันจันทร์', colorName: 'เหลืองทองมงคล', primary: '#8c6d12', mid: '#a68218', light: '#fbf6e4', bg: '#fcfaf2', selBg: '#fef0b5', selBorder: '#c99b10', selText: '#3d2f04' },
+        { day: 2, name: 'วันอังคาร', colorName: 'ชมพูกลีบกุหลาบ', primary: '#993f62', mid: '#b35077', light: '#faedf2', bg: '#fdf8fa', selBg: '#fad6e5', selBorder: '#c45b84', selText: '#4d1a2e' },
+        { day: 3, name: 'วันพุธ', colorName: 'เขียวหยกหยางฉิน', primary: '#2d5a47', mid: '#3a7059', light: '#ebf3ef', bg: '#f8f7f3', selBg: '#d7efe3', selBorder: '#3a7059', selText: '#183328' },
+        { day: 4, name: 'วันพฤหัสบดี', colorName: 'ส้มอำพันอบอุ่น', primary: '#9c5218', mid: '#b86320', light: '#fcf1e6', bg: '#fdf9f5', selBg: '#fae0c3', selBorder: '#cf7429', selText: '#4d2608' },
+        { day: 5, name: 'วันศุกร์', colorName: 'ฟ้าครามสบายตา', primary: '#235a7d', mid: '#2f7099', light: '#eaf3f8', bg: '#f6f9fb', selBg: '#d5ebf7', selBorder: '#347ca8', selText: '#123145' },
+        { day: 6, name: 'วันเสาร์', colorName: 'ม่วงครามหรูหรา', primary: '#583c7a', mid: '#6e4d96', light: '#f2edf8', bg: '#f9f7fc', selBg: '#e5d7f5', selBorder: '#7c57a8', selText: '#2d1c42' }
+      ];
+
+      const THEME_PRESETS = [
+        { id: 'jade', name: 'เขียวหยกหยางฉิน', primary: '#2d5a47', mid: '#3a7059', light: '#ebf3ef', bg: '#f8f7f3' },
+        { id: 'gold_noir', name: 'ดำ-ทองหรูหรา', primary: '#1e1b14', mid: '#3b321d', light: '#f6f1e3', bg: '#f5f3ed' },
+        { id: 'navy', name: 'น้ำเงินครามคลินิก', primary: '#1f4e78', mid: '#2f689b', light: '#eaf2f8', bg: '#f4f7fa' },
+        { id: 'oolong', name: 'น้ำตาลชาอู่หลง', primary: '#6e472b', mid: '#8b5c3a', light: '#f6efe9', bg: '#faf6f2' },
+        { id: 'rose', name: 'ชมพูโรสโกลด์', primary: '#7c3f58', mid: '#995370', light: '#f9eff3', bg: '#fcf7f9' },
+        { id: 'plum', name: 'ม่วงครามสบายตา', primary: '#4a3f6b', mid: '#63558c', light: '#efedf6', bg: '#f7f6fb' }
+      ];
+
+      const HIGHLIGHT_PRESETS = [
+        { id: 'gold_soft', name: 'เหลืองทองอ่อน', bg: '#fef3c7', border: '#d4a017', text: '#222e28' },
+        { id: 'mint', name: 'เขียวมิ้นต์อ่อน', bg: '#dcfce7', border: '#3a7059', text: '#1d3b2e' },
+        { id: 'sky', name: 'ฟ้าพาสเทล', bg: '#e0f2fe', border: '#2f689b', text: '#163854' },
+        { id: 'sakura', name: 'ชมพูซากุระ', bg: '#fce7f3', border: '#a34c70', text: '#4e1d32' },
+        { id: 'lavender', name: 'ม่วงลาเวนเดอร์', bg: '#f3e8ff', border: '#6b4fa3', text: '#35225c' },
+        { id: 'peach', name: 'ส้มพีชอ่อน', bg: '#ffedd5', border: '#c26a2a', text: '#572b0c' }
+      ];
+
+      const DISEASE_PRESETS = ['ไม่มีโรคประจำตัว', 'ความดันโลหิตสูง', 'ไขมันในเลือดสูง', 'เบาหวาน'];
+
+      const ACU_24_DATA = [
+        { id: 'acu_1', cat: 'ปวดกล้ามเนื้อและกระดูก', th: 'ปวดเอว / หมอนรองกระดูกทับเส้น', zh: '腰痛', core: ['เซิ่นซู (ไตซู)', 'เหว่ยจง', 'เอียวหยางกวน', 'อาซื่อเซวี่ย (จุดกดเจ็บ)'], syndromes: [{ name: 'ลมเย็นชื้น', points: ['ต้าฉางซู', 'เฟิงฝู่'] }, { name: 'เลือดคั่ง', points: ['เก๋อซู', 'เสวี่ยไห่'] }, { name: 'ชี่ไตพร่อง', points: ['ไท่ซี', 'มิ่งเหมิน'] }] },
+        { id: 'acu_2', cat: 'ปวดกล้ามเนื้อและกระดูก', th: 'ปวดคอ บ่า ไหล่ / ออฟฟิศซินโดรม', zh: '颈痹', core: ['เฟิงฉือ', 'เจียนจิ่ง', 'โฮ่วซี', 'เทียนจู้'], syndromes: [{ name: 'ลมเย็นกระทบ', points: ['เหอกู่', 'ต้าจุย'] }, { name: 'ชี่และเลือดติดขัด', points: ['เหอกู่', 'ไท่ชง'] }] },
+        { id: 'acu_3', cat: 'ปวดกล้ามเนื้อและกระดูก', th: 'ข้อไหล่ติด', zh: '漏肩风', core: ['เจียนอวี่', 'เจียนเหลียว', 'เถียวโข่ว', 'หยางหลิงฉวน'], syndromes: [{ name: 'ลมเย็นชื้น', points: ['เหอกู่', 'ไว่กวน'] }] },
+        { id: 'acu_4', cat: 'ปวดกล้ามเนื้อและกระดูก', th: 'ปวดเข่า / ข้อเข่าเสื่อม', zh: '膝痹', core: ['เน่ยซีเหยี่ยน', 'ตู๋ปี้', 'เฮ่อติ่ง', 'หยางหลิงฉวน', 'อินหลิงฉวน'], syndromes: [{ name: 'เย็นชื้นเด่น', points: ['จู๋ซานหลี่', 'กวนหยวน'] }] },
+        { id: 'acu_5', cat: 'ปวดกล้ามเนื้อและกระดูก', th: 'ปวดข้อศอก', zh: '肘劳', core: ['ชวีฉือ', 'โส่วซานหลี่', 'ฉื่อเจ๋อ', 'อาซื่อเซวี่ย (จุดกดเจ็บ)'], syndromes: [{ name: 'ลมเย็นติดขัด', points: ['เหอกู่', 'ไว่กวน'] }] },
+        { id: 'acu_6', cat: 'ปวดกล้ามเนื้อและกระดูก', th: 'ปวดข้อมือ / นิ้วล็อก', zh: '腱鞘炎', core: ['หยางซี', 'เลี่ยเชวี่ย', 'เหอกู่', 'อาซื่อเซวี่ย (จุดกดเจ็บ)'], syndromes: [{ name: 'นิ้วล็อกปวดเกร็ง', points: ['ต้าหลิง'] }] },
+        { id: 'acu_7', cat: 'ปวดกล้ามเนื้อและกระดูก', th: 'ปวดส้นเท้า / รองช้ำ', zh: '跟痛症', core: ['ไท่ซี', 'คุนหลุน', 'เฉิงซาน', 'อาซื่อเซวี่ย (จุดกดเจ็บ)'], syndromes: [{ name: 'ไตพร่องเรื้อรัง', points: ['เซิ่นซู (ไตซู)', 'เจ้าไห่'] }] },
+        { id: 'acu_8', cat: 'ปวดกล้ามเนื้อและกระดูก', th: 'ปวดสะโพกร้าวลงขา', zh: '坐骨神经痛', core: ['หวนเตี้ยว', 'จื้อเปียน', 'หยางหลิงฉวน', 'เหว่ยจง'], syndromes: [{ name: 'แนวเส้าหยาง', points: ['เฟิงซื่อ', 'เสวียนจง'] }] },
+        { id: 'acu_9', cat: 'ระบบประสาทและจิตใจ', th: 'ปวดศีรษะ / ไมเกรน', zh: '头痛', core: ['เฟิงฉือ', 'ไป่ฮุ่ย', 'ไท่หยาง', 'เหอกู่'], syndromes: [{ name: 'หยางตับพุ่งขึ้น', points: ['ไว่กวน', 'จู๋หลินชี่'] }] },
+        { id: 'acu_10', cat: 'ระบบประสาทและจิตใจ', th: 'นอนไม่หลับ', zh: '不寐', core: ['เสินเหมิน', 'ซานอินเจียว', 'ไป่ฮุ่ย', 'อันเหมียน'], syndromes: [{ name: 'หัวใจและม้ามพร่อง', points: ['ซินซู', 'ผีซู', 'จู๋ซานหลี่'] }] },
+        { id: 'acu_11', cat: 'ระบบประสาทและจิตใจ', th: 'อัมพาตใบหน้า / ปากเบี้ยว', zh: '面瘫', core: ['หยางไป๋', 'ตี้ชาง', 'เจี่ยเชอ', 'เหอกู่', 'อี้เฟิง'], syndromes: [{ name: 'ร่องแก้มตื้น', points: ['อิ๋งเซียง'] }] },
+        { id: 'acu_12', cat: 'ระบบประสาทและจิตใจ', th: 'อัมพฤกษ์ อัมพาตครึ่งซีก', zh: '中风', core: ['เน่ยกวน', 'สุ่ยโกว', 'ซานอินเจียว', 'จี๋ฉวน'], syndromes: [{ name: 'แขนอ่อนแรง', points: ['ชวีฉือ', 'ไว่กวน'] }] },
+        { id: 'acu_13', cat: 'ระบบประสาทและจิตใจ', th: 'เวียนศีรษะ บ้านหมุน', zh: '眩晕', core: ['ไป่ฮุ่ย', 'เฟิงฉือ', 'เน่ยกวน', 'จู๋ซานหลี่'], syndromes: [{ name: 'เสมหะชื้นอุดกั้น', points: ['เฟิงหลง', 'จงหว่าน'] }] },
+        { id: 'acu_14', cat: 'ระบบทางเดินอาหาร', th: 'ปวดท้องกระเพาะ / กรดไหลย้อน', zh: '胃痛', core: ['จงหว่าน', 'จู๋ซานหลี่', 'เน่ยกวน'], syndromes: [{ name: 'ชี่ตับรุกรานกระเพาะ', points: ['ไท่ชง'] }] },
+        { id: 'acu_15', cat: 'ระบบทางเดินอาหาร', th: 'ท้องผูก', zh: '便秘', core: ['เทียนซู', 'จือโกว', 'ซ่างจวี้ซวี', 'ต้าฉางซู'], syndromes: [{ name: 'ชี่ติดขัด', points: ['ชี่ไห่', 'ไท่ชง'] }] },
+        { id: 'acu_16', cat: 'ระบบทางเดินอาหาร', th: 'ท้องเสีย / ลำไส้แปรปรวน', zh: '泄泻', core: ['เทียนซู', 'ซ่างจวี้ซวี', 'จงหว่าน', 'อินหลิงฉวน'], syndromes: [{ name: 'ม้ามพร่องเรื้อรัง', points: ['ผีซู', 'ไท่ไป๋'] }] },
+        { id: 'acu_17', cat: 'ระบบทางเดินหายใจและภูมิแพ้', th: 'ไข้หวัด', zh: '感冒', core: ['เลี่ยเชวี่ย', 'เหอกู่', 'ต้าจุย', 'เฟิงฉือ'], syndromes: [{ name: 'คัดจมูก', points: ['อิ๋งเซียง'] }] },
+        { id: 'acu_18', cat: 'ระบบทางเดินหายใจและภูมิแพ้', th: 'ไอ / หอบหืด', zh: '咳嗽', core: ['เฟ่ยซู', 'เลี่ยเชวี่ย', 'เหอกู่', 'เทียนทู'], syndromes: [{ name: 'เสมหะชื้นแน่นหน้าอก', points: ['เฟิงหลง', 'ไท่เยวียน'] }] },
+        { id: 'acu_19', cat: 'นรีเวช', th: 'ปวดประจำเดือน', zh: '痛经', core: ['จงจี๋', 'ตี้จี', 'ซานอินเจียว', 'กุยไหล'], syndromes: [{ name: 'ชี่ติดขัดเลือดคั่ง', points: ['ไท่ชง', 'เสวี่ยไห่'] }] },
+        { id: 'acu_20', cat: 'นรีเวช', th: 'ประจำเดือนมาไม่ปกติ / วัยทอง', zh: '月经不调', core: ['กวนหยวน', 'ซานอินเจียว', 'จู๋ซานหลี่', 'เซิ่นซู (ไตซู)'], syndromes: [{ name: 'ร้อนในเลือด', points: ['เสวี่ยไห่', 'สิงเจียน'] }] },
+        { id: 'acu_21', cat: 'ระบบทางเดินหายใจและภูมิแพ้', th: 'ภูมิแพ้จมูก / ไซนัส', zh: '鼻鼽', core: ['อิ๋งเซียง', 'อิ้นถาง', 'ปี้ทง', 'เหอกู่'], syndromes: [{ name: 'ชี่ปอดพร่อง', points: ['เฟ่ยซู', 'จู๋ซานหลี่'] }] },
+        { id: 'acu_22', cat: 'หู คอ จมูก และผิวหนัง', th: 'หูอื้อ หูมีเสียงดัง', zh: '耳鸣', core: ['เอ๋อร์เหมิน', 'ทิงกง', 'ทิงฮุ่ย', 'อี้เฟิง'], syndromes: [{ name: 'ไฟตับพุ่งขึ้น', points: ['สิงเจียน', 'หยางหลิงฉวน'] }] },
+        { id: 'acu_23', cat: 'หู คอ จมูก และผิวหนัง', th: 'งูสวัด / ลมพิษผื่นคัน', zh: '蛇串疮', core: ['ชวีฉือ', 'เสวี่ยไห่', 'ซานอินเจียว', 'เหว่ยจง'], syndromes: [{ name: 'ลมพิษลมร้อน', points: ['ต้าจุย', 'เก๋อซู'] }] },
+        { id: 'acu_24', cat: 'หู คอ จมูก และผิวหนัง', th: 'สิว ฝ้า / ลดความอ้วน', zh: '痤疮', core: ['ชวีฉือ', 'เหอกู่', 'เสวี่ยไห่', 'จู๋ซานหลี่'], syndromes: [{ name: 'เสมหะชื้น', points: ['จงหว่าน', 'เทียนซู', 'เฟิงหลง'] }] }
+      ];
+
+      // =====================================================================
+      // 2. INDEXEDDB MEDIA STORE & LIVE CAMERA HELPERS
+      // =====================================================================
+      const mediaMemoryStore = {};
+      let idbPromise = null;
+      let activeCameraStream = null, activeMediaRecorder = null, recordedChunks = [], isRecordingVideo = false;
+      let memoryFallback = null, confirmCallback = null;
+
+      function openMediaDB() {
+        if (idbPromise) return idbPromise;
+        idbPromise = new Promise(function(resolve) {
+          try {
+            if (!window.indexedDB) { resolve(null); return; }
+            const req = indexedDB.open('yangqin_media_db_v1', 1);
+            req.onupgradeneeded = function(e) {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' });
+            };
+            req.onsuccess = function(e) { resolve(e.target.result); };
+            req.onerror = function() { resolve(null); };
+          } catch (err) { resolve(null); }
+        });
+        return idbPromise;
+      }
+      function saveMediaItem(item) {
+        mediaMemoryStore[item.id] = item;
+        return openMediaDB().then(function(db) {
+          if (!db) return false;
+          return new Promise(function(resolve) {
+            try {
+              const tx = db.transaction('media', 'readwrite');
+              tx.objectStore('media').put(item);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (e) { resolve(false); }
+          });
+        });
+      }
+      function getMediaItem(id) {
+        if (mediaMemoryStore[id]) return Promise.resolve(mediaMemoryStore[id]);
+        return openMediaDB().then(function(db) {
+          if (!db) return null;
+          return new Promise(function(resolve) {
+            try {
+              const tx = db.transaction('media', 'readonly');
+              const req = tx.objectStore('media').get(id);
+              req.onsuccess = () => { if (req.result) mediaMemoryStore[id] = req.result; resolve(req.result || null); };
+              req.onerror = () => resolve(null);
+            } catch (e) { resolve(null); }
+          });
+        });
+      }
+      function deleteMediaItem(id) {
+        delete mediaMemoryStore[id];
+        return openMediaDB().then(function(db) {
+          if (!db) return false;
+          return new Promise(function(resolve) {
+            try {
+              const tx = db.transaction('media', 'readwrite');
+              tx.objectStore('media').delete(id);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (e) { resolve(false); }
+          });
+        });
+      }
+      function compressImageFile(file, maxW, quality) {
+        return new Promise(function(resolve) {
+          const reader = new FileReader();
+          reader.onload = function(ev) {
+            const img = new Image();
+            img.onload = function() {
+              const scale = Math.min(1, (maxW || 1100) / Math.max(img.width || 1, 1));
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', quality || 0.78));
+            };
+            img.onerror = function() { resolve(ev.target.result); };
+            img.src = ev.target.result;
+          };
+          reader.onerror = function() { resolve(null); };
+          reader.readAsDataURL(file);
+        });
+      }
+      function readFileAsDataUrl(file) {
+        return new Promise(function(resolve) {
+          const r = new FileReader();
+          r.onload = ev => resolve(ev.target.result);
+          r.onerror = () => resolve(null);
+          r.readAsDataURL(file);
+        });
+      }
+      function stopLiveCamera() {
+        try { if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') activeMediaRecorder.stop(); } catch (e) {}
+        activeMediaRecorder = null; recordedChunks = []; isRecordingVideo = false;
+        if (activeCameraStream) { activeCameraStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); activeCameraStream = null; }
+        state.cameraSession = null;
+      }
+      function closeModalSafe() { stopLiveCamera(); closeModal(); }
+
+      // Cute Cartoon Face SVG Avatar Placeholder (no "คน" or น/น. letters)
+      function getAvatarPlaceholderHTML(name, cls, gender) {
+        const g = String(gender || '');
+        const nm = String(name || '');
+        const isMale = g.includes('ชาย') || nm.startsWith('นาย') || nm.startsWith('ด.ช.');
+        const bg = isMale ? '#e5f0f8' : '#fdeaf1';
+        const border = isMale ? '#8ab4d8' : '#e5a4be';
+        const hair = isMale ? '#3f352e' : '#5e3b2e';
+        const shirt = isMale ? '#2d5a47' : '#b8860b';
+        return (
+          '<span class="avatar-circle ' + (cls || '') + '" style="background:' + bg + ';border-color:' + border + ';" title="' + esc(nm || 'รูปโปรไฟล์คนไข้') + '" aria-label="' + esc(nm || 'รูปโปรไฟล์คนไข้') + '">' +
+            '<svg viewBox="0 0 64 64" width="100%" height="100%">' +
+              (isMale
+                ? '<path d="M16 28 C16 14 48 14 48 28 L46 21 C40 16 24 16 18 21 Z" fill="' + hair + '"/>'
+                : '<path d="M13 33 C13 12 51 12 51 33 C51 42 48 47 45 49 L19 49 C16 47 13 42 13 33 Z" fill="' + hair + '"/>') +
+              '<path d="M11 63 C12 51 21 46 32 46 C43 46 52 51 53 63 Z" fill="' + shirt + '"/>' +
+              '<rect x="27" y="40" width="10" height="8" rx="4" fill="#ffd9c0"/>' +
+              '<ellipse cx="32" cy="31" rx="14.5" ry="15.5" fill="#ffe4d1"/>' +
+              (!isMale ? '<path d="M17 26 C21 17 43 17 47 26 C41 22 23 22 17 26 Z" fill="' + hair + '"/>' : '') +
+              '<circle cx="26.5" cy="31" r="2.2" fill="#2c241e"/>' +
+              '<circle cx="37.5" cy="31" r="2.2" fill="#2c241e"/>' +
+              '<circle cx="27.2" cy="30.2" r="0.8" fill="#fff"/>' +
+              '<circle cx="38.2" cy="30.2" r="0.8" fill="#fff"/>' +
+              '<ellipse cx="22.5" cy="35.5" rx="2.8" ry="1.6" fill="#f3a6a6" opacity="0.7"/>' +
+              '<ellipse cx="41.5" cy="35.5" rx="2.8" ry="1.6" fill="#f3a6a6" opacity="0.7"/>' +
+              '<path d="M28.5 38 Q32 41.2 35.5 38" fill="none" stroke="#8a4b3b" stroke-width="1.8" stroke-linecap="round"/>' +
+            '</svg>' +
+          '</span>'
+        );
+      }
+
+      function renderAvatarSlotHTML(patientId, name, mediaId, cls, gender) {
+        let g = gender;
+        if (!g && patientId) {
+          const pt = state.data.patients.find(x => x.id === patientId);
+          if (pt) g = pt.gender;
+        }
+        if (!g && state.opd) g = state.opd.gender;
+        if (!mediaId) return getAvatarPlaceholderHTML(name, cls, g);
+        return '<span class="avatar-circle ' + (cls || '') + '" data-avatar-slot="' + esc(mediaId) + '" data-avatar-name="' + esc(name || '') + '">' + getAvatarPlaceholderHTML(name, '', g) + '</span>';
+      }
+
+      function hydrateAvatarSlots() {
+        const slots = document.querySelectorAll('[data-avatar-slot]');
+        for (let i = 0; i < slots.length; i++) {
+          const el = slots[i];
+          const mid = el.dataset.avatarSlot;
+          if (!mid) continue;
+          getMediaItem(mid).then(function(item) {
+            if (item && item.dataUrl) {
+              el.innerHTML = '<img src="' + item.dataUrl + '" alt="' + esc(el.dataset.avatarName || 'รูปโปรไฟล์') + '" style="width:100%;height:100%;object-fit:cover;display:block;">';
+            }
+          });
+        }
+      }
+
+      function openLiveCameraModal(options) {
+        const opts = options || {};
+        stopLiveCamera();
+        state.cameraSession = { mode: opts.mode || 'image', visitId: opts.visitId || null, patientId: opts.patientId || null, facingMode: opts.facingMode || 'environment' };
+        const titleMap = { avatar: '📷 ถ่ายรูปโปรไฟล์คนไข้จากกล้องสด', image: '📷 ถ่ายภาพประกอบการรักษาจากกล้องสด', video: '🎥 อัดวิดีโออาการ/การรักษาจากกล้องสด' };
+        openModal(
+          '<div class="modal-head"><strong>' + (titleMap[state.cameraSession.mode] || '📷 กล้องสด') + '</strong><button type="button" data-action="close-modal" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">×</button></div>' +
+          '<div class="modal-body">' +
+            '<div class="camera-stage"><video id="liveCameraVideo" autoplay playsinline muted></video><span class="rec-pill" id="liveRecPill" style="display:none;">● กำลังบันทึกวิดีโอ...</span></div>' +
+            '<div id="liveCameraStatus" style="font-size:12.5px;color:var(--text-muted);margin-top:8px;">กำลังเปิดกล้อง... หากเบราว์เซอร์ไม่อนุญาตหรือไม่ได้เปิดผ่าน HTTPS สามารถเลือกจากคลัง/กล้องเครื่องได้</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:space-between;">' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-outline btn-sm" data-action="switch-camera-facing">🔄 สลับกล้องหน้า/หลัง</button>' +
+                (state.cameraSession.mode === 'video'
+                  ? '<button type="button" class="btn btn-danger btn-sm" id="btnStartRec" data-action="toggle-record-video">⏺ เริ่มอัดวิดีโอ</button>'
+                  : '<button type="button" class="btn btn-gold btn-sm" data-action="capture-camera-photo">📸 ถ่ายและแนบเลย</button>') +
+              '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-outline btn-sm" data-action="camera-fallback-file">📁 เลือกจากคลัง/กล้องเครื่อง</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" data-action="close-modal">ปิด</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+        startCameraStream(state.cameraSession.facingMode, state.cameraSession.mode === 'video');
+      }
+
+      function startCameraStream(facingMode, withAudio) {
+        const videoEl = document.getElementById('liveCameraVideo'), statusEl = document.getElementById('liveCameraStatus');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (statusEl) statusEl.textContent = 'เบราว์เซอร์นี้ไม่รองรับกล้องสด กรุณาใช้ปุ่ม "เลือกจากคลัง/กล้องเครื่อง"';
+          return;
+        }
+        if (activeCameraStream) { activeCameraStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); activeCameraStream = null; }
+        const list = [{ video: { facingMode: { ideal: facingMode || 'environment' } }, audio: !!withAudio }, { video: true, audio: false }];
+        function tryC(i) {
+          if (i >= list.length) { if (statusEl) statusEl.textContent = 'ไม่สามารถเข้าถึงกล้องสดได้ กรุณากด "เลือกจากคลัง/กล้องเครื่อง"'; return; }
+          navigator.mediaDevices.getUserMedia(list[i]).then(function(stream) {
+            activeCameraStream = stream;
+            if (videoEl) { videoEl.srcObject = stream; var p = videoEl.play(); if (p && p.catch) p.catch(function(){}); }
+            if (statusEl) statusEl.textContent = 'พร้อมใช้งานกล้องสด (' + (facingMode === 'user' ? 'กล้องหน้า' : 'กล้องหลัง') + ')';
+          }).catch(function() { tryC(i + 1); });
+        }
+        tryC(0);
+      }
+
+      function applyAvatarMediaId(mid, patientId) {
+        const targetPid = patientId || state.pendingAvatarTarget || state.selectedPatientId || state.profilePatientId;
+        if (targetPid) {
+          const p = state.data.patients.find(x => x.id === targetPid);
+          if (p) { if (p.avatarMediaId && p.avatarMediaId !== mid) deleteMediaItem(p.avatarMediaId); p.avatarMediaId = mid; }
+        }
+        if (!targetPid || targetPid === state.selectedPatientId || !state.selectedPatientId) {
+          if (state.opd.avatarMediaId && state.opd.avatarMediaId !== mid) deleteMediaItem(state.opd.avatarMediaId);
+          state.opd.avatarMediaId = mid;
+        }
+        state.pendingAvatarTarget = null;
+        persist();
+        return Promise.resolve(true);
+      }
+
+      function attachDataUrlToTarget(dataUrl, mimeType, filename, isVideo) {
+        const sess = state.cameraSession || {}, mid = 'med_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        return saveMediaItem({ id: mid, type: mimeType || 'image/jpeg', name: filename || 'camera.jpg', caption: '', dataUrl: dataUrl }).then(function() {
+          if (sess.mode === 'avatar') {
+            return applyAvatarMediaId(mid, sess.patientId).then(function() { closeModalSafe(); toast('อัปเดตรูปโปรไฟล์คนไข้เรียบร้อยแล้ว'); render(); });
+          }
+          if (sess.visitId) { const v = state.data.visits.find(x => x.id === sess.visitId); if (v) { v.mediaIds = (v.mediaIds || []).concat([mid]); persist(); } }
+          else state.opd.mediaIds = (state.opd.mediaIds || []).concat([mid]);
+          closeModalSafe(); toast(isVideo ? 'แนบวิดีโอจากกล้องสดเรียบร้อยแล้ว' : 'แนบรูปภาพจากกล้องสดเรียบร้อยแล้ว'); render();
+        });
+      }
+
+      function triggerAvatarGalleryPicker(targetType, patientId) {
+        let inp = document.getElementById('avatarGalleryFileInput');
+        if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'avatarGalleryFileInput'; inp.accept = 'image/*'; inp.style.display = 'none'; document.body.appendChild(inp); }
+        state.pendingAvatarTarget = patientId || null; inp.dataset.targetType = targetType || 'opd'; inp.click();
+      }
+      function triggerCameraFallbackPicker(mode, visitId, patientId) {
+        let inp = document.getElementById('cameraFallbackFileInput');
+        if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'cameraFallbackFileInput'; inp.style.display = 'none'; document.body.appendChild(inp); }
+        inp.accept = mode === 'video' ? 'video/*' : 'image/*'; inp.setAttribute('capture', 'environment');
+        inp.dataset.camMode = mode || 'image'; inp.dataset.visitId = visitId || ''; inp.dataset.patientId = patientId || ''; inp.click();
+      }
+
+      // =====================================================================
+      // 3. SAFE STORAGE, INITIAL DATA & CANCEL SEND-TO-OPD
+      // =====================================================================
+      function safeLoad() {
+        const keys = [STORAGE_KEY, 'yangqin_tcm_clinic_v15', 'yangqin_tcm_clinic_v14', 'yangqin_tcm_clinic_v13', 'yangqin_tcm_clinic_v11'];
+        for (let i = 0; i < keys.length; i++) {
+          try {
+            const raw = localStorage.getItem(keys[i]);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.patients) && Array.isArray(parsed.visits)) return parsed;
+          } catch (e) {}
+        }
+        return memoryFallback;
+      }
+      function safeSave(data) {
+        memoryFallback = JSON.parse(JSON.stringify(data));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+        const now = new Date(), el = document.getElementById('saveStatus');
+        if (el) el.textContent = '✓ บันทึกอัตโนมัติแล้ว ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      }
+      function todayISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      function daysAgoISO(days) { const d = new Date(); d.setDate(d.getDate() - days); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+      function createInitialData() {
+        const today = todayISO(), d5 = daysAgoISO(5);
+        return {
+          patients: [
+            { id: 'pat_1', hn: 'HN-0001', idCard: '1170100123456', name: 'นางสาวสมใจ รักสุขภาพ', gender: 'หญิง', dob: '1986-05-14', address: '12 หมู่ 3 ต.บางระจัน จ.สิงห์บุรี', phone: '081-234-5678', emergencyName: 'นายสมชาย รักสุขภาพ', emergencyRelation: 'พี่ชาย', emergencyPhone: '081-999-8888', allergy: 'ไม่มี', underlyingDisease: 'ไม่มีโรคประจำตัว', createdAt: d5 },
+            { id: 'pat_2', hn: 'HN-0002', idCard: '3170200654321', name: 'นายวิชัย ใจดี', gender: 'ชาย', dob: '1972-11-20', address: '88 หมู่ 1 อ.เมือง จ.สิงห์บุรี', phone: '089-555-4321', emergencyName: 'นางมาลี ใจดี', emergencyRelation: 'ภรรยา', emergencyPhone: '089-555-0000', allergy: 'ไม่มี', underlyingDisease: 'ความดันโลหิตสูง', createdAt: today }
+          ],
+          visits: [
+            { id: 'vis_1', patientId: 'pat_1', date: d5, ageAtVisit: 40, bt: '36.5', bpSys: '118', bpDia: '76', pr: '72', weight: '56', painScore: 7, painPoints: [{ id: 'pt_1', label: 'บ่า/ไหล่ (ทั้งคู่)', x: 48, y: 76 }], chiefComplaint: 'ปวดตึงบ่าไหล่ ออฟฟิศซินโดรม', presentIllness: 'ปวดร้าวขึ้นท้ายทอยมา 2 สัปดาห์', pastTreatment: 'นวดแผนไทย', analysis: 'ชี่และเลือดติดขัด', diagnosis: 'Office Syndrome', treatments: { acupuncture: true, cupping: true, guasha: false, herbs: false, other: false }, doctor: 'พจ.หยางฉิน', procedures: [{ id: 'proc_4', name: 'ฝังเข็มรักษาโรค + ครอบแก้ว', price: 600 }], herbs: [], boughtCourses: [], usedCourses: [], subtotal: 600, discount: 0, discountNote: '', paymentMethod: 'เงินโอน', totalAmount: 600, note: '' },
+            { id: 'vis_2', patientId: 'pat_2', date: today, ageAtVisit: 54, bt: '36.6', bpSys: '132', bpDia: '84', pr: '76', weight: '72', painScore: 6, painPoints: [{ id: 'pt_5', label: 'เอว/หลังล่าง (ทั้งคู่)', x: 445, y: 126 }], chiefComplaint: 'ปวดเอวร้าวลงขา', presentIllness: 'ยกของหนักแล้วปวดตึงเอว', pastTreatment: 'ทานยาแก้ปวด', analysis: 'ไตพร่องร่วมกับลมชื้น', diagnosis: 'Low Back Pain', treatments: { acupuncture: true, cupping: false, guasha: false, herbs: true, other: false }, doctor: 'พจ.หยางฉิน', procedures: [{ id: 'proc_1', name: 'ฝังเข็มรักษาโรค', price: 350 }], herbs: [{ stockId: 'herb_2', name: '黄芪桂枝五物汤', qty: 1, price: 890 }], boughtCourses: [], usedCourses: [], subtotal: 1240, discount: 0, discountNote: '', paymentMethod: 'เงินสด', totalAmount: 1240, note: '' }
+          ],
+          courses: [{ id: 'pc_1', patientId: 'pat_1', packageId: 'crs_1', name: 'คอร์สฝังเข็มรักษาโรค (5 ครั้ง)', total: 5, remaining: 4, boughtDate: d5 }],
+          appointments: [{ id: 'appt_1', isNew: false, patientId: 'pat_1', name: 'นางสาวสมใจ รักสุขภาพ', phone: '081-234-5678', date: today, time: '14:00', note: 'ติดตามอาการบ่าไหล่ / ตัดคอร์ส', status: 'รอตรวจ' }],
+          expenses: [{ id: 'exp_1', date: today, title: 'ซื้อเข็มฝังเข็มและสำลีแอลกอฮอล์', amount: 450 }],
+          courseUsageLogs: [],
+          settings: { procedures: JSON.parse(JSON.stringify(DEFAULT_PROCEDURES)), herbs: JSON.parse(JSON.stringify(DEFAULT_HERBS)), coursePackages: JSON.parse(JSON.stringify(DEFAULT_COURSES)), customLogo: '', themePreset: 'jade', themePrimary: '#2d5a47', themeBg: '#f8f7f3', selPreset: 'gold_soft', selBg: '#fef3c7', selBorder: '#d4a017', selText: '#222e28', customAcuConditions: [], autoDayTheme: true }
+        };
+      }
+
+      const state = {
+        data: safeLoad() || createInitialData(),
+        currentPage: 'opd', selectedPatientId: null, editingVisitId: null, opd: null,
+        bodySide: 'ทั้งคู่', buyCourseOpen: true, opdSearch: '', herbSearch: '',
+        profilePatientId: null, profileSearch: '', monthlyYear: new Date().getFullYear(),
+        monthlyMonth: new Date().getMonth(), hnSearch: '', settingsHerbSearch: '',
+        finPreset: 'month', finFrom: '', finTo: '',
+        apptTab: 'today', apptMode: 'existing', apptSearch: '', apptSelectedPid: null,
+        apptDraftName: '', apptDraftPhone: '', apptDraftDate: '', apptDraftTime: '10:00', apptDraftNote: '',
+        showBasicInfoInOpd: false, showVitalsInOpd: false, skipScrollToTopOnce: false,
+        profileSidebarHidden: false, profileListScope: 'all', profileListFilter: '',
+        opdDirectoryOpen: false, queuedPatientIds: [], acuSearch: '', acuCategory: 'ทั้งหมด',
+        acuSelectedIds: [], courseSearch: '', courseFilter: 'all',
+        pendingMediaTargetVisitId: null, pendingMediaKind: 'image', pendingAvatarTarget: null, cameraSession: null
+      };
+
+      if (!state.data.settings) state.data.settings = { procedures: JSON.parse(JSON.stringify(DEFAULT_PROCEDURES)), herbs: JSON.parse(JSON.stringify(DEFAULT_HERBS)), coursePackages: JSON.parse(JSON.stringify(DEFAULT_COURSES)), customLogo: '', customAcuConditions: [], autoDayTheme: true };
+      if (!Array.isArray(state.data.settings.customAcuConditions)) state.data.settings.customAcuConditions = [];
+      if (!Array.isArray(state.data.courseUsageLogs)) state.data.courseUsageLogs = [];
+
+      function getCurrentDayTheme() { const d = new Date().getDay(); return DAY_THEMES.find(x => x.day === d) || DAY_THEMES[3]; }
+      function applyThemeSettings() {
+        const s = state.data.settings || {}, r = document.documentElement.style, dt = getCurrentDayTheme(), useDay = s.autoDayTheme !== false;
+        r.setProperty('--primary', useDay ? dt.primary : (s.themePrimary || '#2d5a47'));
+        r.setProperty('--primary-mid', useDay ? dt.mid : (s.themePrimary || '#3a7059'));
+        r.setProperty('--cream-bg', useDay ? dt.bg : (s.themeBg || '#f8f7f3'));
+        r.setProperty('--sel-bg', useDay ? dt.selBg : (s.selBg || '#fef3c7'));
+        r.setProperty('--sel-border', useDay ? dt.selBorder : (s.selBorder || '#d4a017'));
+        r.setProperty('--sel-text', useDay ? dt.selText : (s.selText || '#222e28'));
+        const badge = document.getElementById('dayThemeBadge');
+        if (badge) badge.textContent = useDay ? ('🎨 ' + dt.name + ' • ' + dt.colorName) : '🎨 ธีมกำหนดเอง';
+      }
+      function esc(str) { return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+      function money(n) { return Number(n || 0).toLocaleString('th-TH'); }
+      function thaiDate(iso) { if (!iso) return '-'; const p = String(iso).split('-'); return p.length === 3 ? (Number(p[2]) + ' ' + (THAI_MONTHS[Number(p[1]) - 1] || '') + ' ' + (Number(p[0]) + 543)) : iso; }
+      function shortThaiDate(iso) { if (!iso) return '-'; const p = String(iso).split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + (Number(p[0]) + 543)) : iso; }
+      function calcAgeFromDob(dob, refISO) { if (!dob) return ''; const b = new Date(dob); if (isNaN(b.getTime())) return ''; const ref = refISO ? new Date(refISO) : new Date(); let age = ref.getFullYear() - b.getFullYear(); const m = ref.getMonth() - b.getMonth(); if (m < 0 || (m === 0 && ref.getDate() < b.getDate())) age--; return age >= 0 ? age : 0; }
+      function getCurrentAge(p) { if (!p) return ''; return p.dob ? calcAgeFromDob(p.dob) : (p.age != null ? p.age : ''); }
+      function nextHN() { let max = 0; state.data.patients.forEach(p => { const m = String(p.hn || '').match(/(\d+)/); if (m) max = Math.max(max, parseInt(m[1], 10)); }); return 'HN-' + String(max + 1).padStart(4, '0'); }
+      let toastTimer = null;
+      function toast(msg) { const el = document.getElementById('toastEl'); if (!el) return; el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600); }
+      function openModal(html, opts) { const box = document.getElementById('modalBox'); box.classList.toggle('opd-modal-wide', !!(opts && opts.wide)); box.innerHTML = html; document.getElementById('modalBackdrop').classList.add('open'); }
+      function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+      function openConfirmModal(title, message, onConfirm, dangerText) {
+        confirmCallback = onConfirm;
+        openModal('<div class="modal-head" style="background:var(--red);"><strong>' + esc(title) + '</strong><button type="button" data-action="close-modal" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">×</button></div><div class="modal-body"><p style="white-space:pre-line;margin-bottom:16px;font-size:14px;">' + esc(message) + '</p><div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn btn-outline" data-action="close-modal">ยกเลิก</button><button type="button" class="btn btn-danger" data-action="confirm-ok">' + esc(dangerText || 'ยืนยัน') + '</button></div></div>');
+      }
+      function dblName(pid, name, visitId) { return '<span class="dbl-name" title="ดับเบิลคลิกเพื่อดูใบ OPD Card" data-dbl-profile="' + esc(pid) + '"' + (visitId ? ' data-dbl-visit="' + esc(visitId) + '"' : '') + '>' + esc(name) + '</span>'; }
+      function getClinicLogoHTML(size) {
+        const sz = size || 50;
+        if (state.data.settings && state.data.settings.customLogo) return '<img src="' + state.data.settings.customLogo + '" alt="Yangqin Logo" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:contain;border-radius:10px;background:#090909;border:1px solid #c9a227;display:block;">';
+        const uid = 'yqG' + Math.floor(Math.random() * 100000);
+        return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 120 120" style="display:block;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.28);"><defs><linearGradient id="' + uid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#F7E29C"/><stop offset="50%" stop-color="#D4AF37"/><stop offset="100%" stop-color="#9E7B23"/></linearGradient></defs><rect width="120" height="120" rx="16" fill="#090909"/><circle cx="66" cy="48" r="34" fill="none" stroke="url(#' + uid + ')" stroke-width="3.2" stroke-dasharray="9 3"/><circle cx="66" cy="48" r="25" fill="#090909" stroke="url(#' + uid + ')" stroke-width="1.5"/><path d="M66,23 A25,25 0 0,1 66,73 A12.5,12.5 0 0,1 66,48 A12.5,12.5 0 0,0 66,23 Z" fill="url(#' + uid + ')"/><text x="34" y="47" text-anchor="middle" fill="url(#' + uid + ')" font-size="30" font-weight="900">扬</text><text x="36" y="77" text-anchor="middle" fill="url(#' + uid + ')" font-size="28" font-weight="900">琴</text><text x="60" y="99" text-anchor="middle" fill="url(#' + uid + ')" font-size="16" font-weight="700" letter-spacing="1.5">YANGQIN</text><text x="60" y="110" text-anchor="middle" fill="url(#' + uid + ')" font-size="6.2" font-weight="600" letter-spacing="1.8">ACUPUNCTURE CLINIC</text></svg>';
+      }
+      function renderHeaderLogo() { const slot = document.getElementById('headerLogoSlot'); if (slot) slot.innerHTML = getClinicLogoHTML(50); }
+      function persist() { safeSave(state.data); updateTodayApptBadge(); hydrateMediaSlots(); hydrateAvatarSlots(); }
+      function updateTodayApptBadge() { applyThemeSettings(); const el = document.getElementById('todayApptCount'); if (el) el.textContent = state.data.appointments.filter(a => a.date === todayISO()).length; }
+      function switchPage(page) {
+        state.currentPage = page;
+        document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
+        if (page === 'profile' && !state.profilePatientId && state.data.patients.length > 0) state.profilePatientId = state.data.patients[0].id;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      function goToPatientProfile(pid) { closeModalSafe(); state.profilePatientId = pid; switchPage('profile'); }
+
+      // =====================================================================
+      // 4. OPD FORM, CALCULATIONS, SAVE & CANCEL SEND-TO-OPD
+      // =====================================================================
+      function createEmptyOpd(p) {
+        return {
+          date: todayISO(), hn: p ? p.hn : nextHN(), idCard: p ? (p.idCard || '') : '',
+          allergy: p ? (p.allergy || 'ไม่มี') : 'ไม่มี', underlyingDisease: p ? (p.underlyingDisease || 'ไม่มีโรคประจำตัว') : 'ไม่มีโรคประจำตัว',
+          name: p ? (p.name || '') : '', gender: p ? (p.gender || 'หญิง') : 'หญิง', dob: p ? (p.dob || '') : '',
+          age: p ? getCurrentAge(p) : '', address: p ? (p.address || '') : '', phone: p ? (p.phone || '') : '',
+          emergencyName: p ? (p.emergencyName || '') : '', emergencyRelation: p ? (p.emergencyRelation || '') : '', emergencyPhone: p ? (p.emergencyPhone || '') : '',
+          bt: '36.5', bpSys: '120', bpDia: '80', pr: '74', weight: '', painScore: 5, painPoints: [],
+          chiefComplaint: '', presentIllness: '', pastTreatment: '', analysis: '', diagnosis: '',
+          treatments: { acupuncture: false, cupping: false, guasha: false, herbs: false, other: false },
+          doctor: 'พจ.หยางฉิน', selectedProcIds: [], selectedHerbs: [], useCourseIds: [], buyCoursePkgIds: [],
+          deductFirstSessionToday: true, discount: 0, discountNote: '', needleCount: '', acuPoints: '',
+          mediaIds: [], avatarMediaId: p ? (p.avatarMediaId || '') : '', paymentMethod: 'เงินสด', note: ''
+        };
+      }
+      state.opd = createEmptyOpd(null);
+
+      function selectExistingPatientForOpd(pid) {
+        const p = state.data.patients.find(x => x.id === pid); if (!p) { toast('ไม่พบข้อมูลคนไข้'); return; }
+        state.selectedPatientId = pid; state.editingVisitId = null; state.showBasicInfoInOpd = false; state.opdSearch = '';
+        state.opd = createEmptyOpd(p);
+        if (!Array.isArray(state.queuedPatientIds)) state.queuedPatientIds = [];
+        if (!state.queuedPatientIds.includes(pid)) state.queuedPatientIds.unshift(pid);
+        switchPage('opd');
+        const formAnchor = document.getElementById('opdFormAnchor');
+        if (formAnchor) formAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        toast('ดึงข้อมูลคนไข้ ' + p.hn + ' ' + p.name + ' แล้ว');
+      }
+
+      function cancelSendToOpd(pid, apptId) {
+        const targetPid = pid || state.selectedPatientId;
+        state.queuedPatientIds = (state.queuedPatientIds || []).filter(id => id !== targetPid);
+        if (apptId) {
+          const ap = state.data.appointments.find(a => a.id === apptId);
+          if (ap) ap.status = 'รอตรวจ';
+        } else if (targetPid) {
+          state.data.appointments.forEach(a => {
+            if (a.patientId === targetPid && a.status === 'มาแล้ว') a.status = 'รอตรวจ';
+          });
+        }
+        if (state.selectedPatientId === targetPid && !state.editingVisitId) {
+          resetOpdForm();
+        }
+        persist();
+        toast('ยกเลิกการส่งตรวจเรียบร้อยแล้ว');
+        render();
+      }
+
+      function startNewPatientOpd() { state.selectedPatientId = null; state.editingVisitId = null; state.showBasicInfoInOpd = true; state.opdSearch = ''; state.opd = createEmptyOpd(null); switchPage('opd'); toast('พร้อมลงทะเบียนคนไข้ใหม่ (' + state.opd.hn + ')'); }
+      function resetOpdForm() { state.selectedPatientId = null; state.editingVisitId = null; state.opdSearch = ''; state.opd = createEmptyOpd(null); render(); }
+      function editVisitInOpd(visitId) {
+        const v = state.data.visits.find(x => x.id === visitId); if (!v) return;
+        const p = state.data.patients.find(x => x.id === v.patientId); if (!p) return;
+        state.selectedPatientId = p.id; state.editingVisitId = v.id;
+        state.opd = Object.assign(createEmptyOpd(p), {
+          date: v.date || todayISO(), age: v.ageAtVisit != null ? v.ageAtVisit : getCurrentAge(p),
+          bt: v.bt || '36.5', bpSys: v.bpSys || '120', bpDia: v.bpDia || '80', pr: v.pr || '74', weight: v.weight || '',
+          painScore: v.painScore != null ? v.painScore : 5, painPoints: JSON.parse(JSON.stringify(v.painPoints || [])),
+          chiefComplaint: v.chiefComplaint || '', presentIllness: v.presentIllness || '', pastTreatment: v.pastTreatment || '',
+          analysis: v.analysis || '', diagnosis: v.diagnosis || '',
+          treatments: Object.assign({ acupuncture: false, cupping: false, guasha: false, herbs: false, other: false }, v.treatments || {}),
+          doctor: v.doctor || 'พจ.หยางฉิน', selectedProcIds: (v.procedures || []).map(x => x.id).filter(Boolean),
+          selectedHerbs: JSON.parse(JSON.stringify(v.herbs || [])).map((h, i) => ({ uid: 'uh_' + i + '_' + Date.now(), stockId: h.stockId || null, name: h.name, qty: Number(h.qty || 1), price: Number(h.price || 0) })),
+          discount: Number(v.discount || 0), discountNote: v.discountNote || '', needleCount: v.needleCount != null ? v.needleCount : '',
+          acuPoints: v.acuPoints || '', mediaIds: Array.isArray(v.mediaIds) ? v.mediaIds.slice() : [], avatarMediaId: p.avatarMediaId || '',
+          paymentMethod: v.paymentMethod || 'เงินสด', note: v.note || ''
+        });
+        switchPage('opd'); toast('กำลังแก้ไขประวัติวันที่ ' + shortThaiDate(v.date));
+      }
+      function calcOpdSubtotal() {
+        const f = state.opd; let total = 0;
+        if (f.useCourseIds.length === 0) f.selectedProcIds.forEach(id => { const p = state.data.settings.procedures.find(x => x.id === id); if (p) total += Number(p.price || 0); });
+        f.selectedHerbs.forEach(h => { total += Number(h.price || 0) * Number(h.qty || 1); });
+        f.buyCoursePkgIds.forEach(id => { const c = state.data.settings.coursePackages.find(x => x.id === id); if (c) total += Number(c.price || 0); });
+        return total;
+      }
+      function calcOpdTotal() { return Math.max(0, calcOpdSubtotal() - Math.max(0, Number(state.opd.discount || 0))); }
+      function updateOpdTotalsDOM() { const s = document.getElementById('opdSubtotalDisplay'), n = document.getElementById('opdNetTotalDisplay'); if (s) s.textContent = money(calcOpdSubtotal()) + ' บาท'; if (n) n.textContent = money(calcOpdTotal()) + ' บาท'; }
+      function getPainScoreDesc(n) { n = Number(n); if (n === 0) return 'ไม่ปวด'; if (n <= 3) return 'ปวดเล็กน้อย'; if (n <= 6) return 'ปวดปานกลาง'; if (n <= 8) return 'ปวดมาก'; return 'ปวดรุนแรงมาก'; }
+
+      function saveOpdVisit() {
+        const f = state.opd; if (!f.name.trim()) { toast('กรุณากรอกชื่อ-นามสกุลคนไข้'); return; }
+        let patient = state.selectedPatientId ? state.data.patients.find(p => p.id === state.selectedPatientId) : null;
+        if (!patient) {
+          patient = { id: 'pat_' + Date.now(), hn: f.hn.trim() || nextHN(), idCard: f.idCard.trim(), name: f.name.trim(), gender: f.gender, dob: f.dob, age: f.age, address: f.address.trim(), phone: f.phone.trim(), emergencyName: f.emergencyName.trim(), emergencyRelation: f.emergencyRelation.trim(), emergencyPhone: f.emergencyPhone.trim(), allergy: f.allergy.trim() || 'ไม่มี', underlyingDisease: f.underlyingDisease.trim() || 'ไม่มีโรคประจำตัว', avatarMediaId: f.avatarMediaId || '', createdAt: f.date || todayISO() };
+          state.data.patients.push(patient);
+        } else {
+          Object.assign(patient, { idCard: f.idCard.trim(), name: f.name.trim(), gender: f.gender, dob: f.dob, age: f.age, address: f.address.trim(), phone: f.phone.trim(), emergencyName: f.emergencyName.trim(), emergencyRelation: f.emergencyRelation.trim(), emergencyPhone: f.emergencyPhone.trim(), allergy: f.allergy.trim() || 'ไม่มี', underlyingDisease: f.underlyingDisease.trim() || 'ไม่มีโรคประจำตัว', avatarMediaId: f.avatarMediaId || patient.avatarMediaId || '' });
+        }
+        const ageAtVisit = f.dob ? calcAgeFromDob(f.dob, f.date) : (f.age !== '' ? Number(f.age) : '');
+        const procedures = f.selectedProcIds.map(id => { const p = state.data.settings.procedures.find(x => x.id === id); return p ? { id: p.id, name: p.name, price: f.useCourseIds.length > 0 ? 0 : Number(p.price) } : null; }).filter(Boolean);
+        const usedCourses = [], boughtCourses = [], autoNotes = [];
+        if (!state.editingVisitId) {
+          f.selectedHerbs.forEach(h => { if (h.stockId) { const st = state.data.settings.herbs.find(x => x.id === h.stockId); if (st) st.stock = Math.max(0, Number(st.stock || 0) - Number(h.qty || 1)); } });
+          f.useCourseIds.forEach(cid => { const c = state.data.courses.find(x => x.id === cid); if (c && c.remaining > 0) { c.remaining -= 1; usedCourses.push({ courseId: c.id, name: c.name }); state.data.courseUsageLogs.unshift({ id: 'cul_' + Date.now() + '_' + Math.floor(Math.random() * 1000), courseId: c.id, patientId: patient.id, courseName: c.name, date: f.date || todayISO(), source: 'OPD', remainingAfter: c.remaining }); autoNotes.push('ตัดคอร์ส ' + c.name + ' (เหลือ ' + c.remaining + ')'); } });
+          f.buyCoursePkgIds.forEach(pkgId => { const pkg = state.data.settings.coursePackages.find(x => x.id === pkgId); if (pkg) { const rem = f.deductFirstSessionToday ? Math.max(0, pkg.sessions - 1) : pkg.sessions; state.data.courses.push({ id: 'pc_' + Date.now() + '_' + Math.floor(Math.random() * 1000), patientId: patient.id, packageId: pkg.id, name: pkg.name, total: pkg.sessions, remaining: rem, boughtDate: f.date }); boughtCourses.push({ id: pkg.id, name: pkg.name, price: Number(pkg.price) }); } });
+        }
+        const subtotalAmount = calcOpdSubtotal(), discountAmount = Math.max(0, Number(f.discount || 0)), totalAmount = calcOpdTotal();
+        const paymentMethod = (totalAmount === 0 && usedCourses.length > 0) ? 'คอร์ส' : f.paymentMethod;
+        const discText = discountAmount > 0 ? ('ส่วนลด ' + money(discountAmount) + ' บ.' + (f.discountNote.trim() ? ' (' + f.discountNote.trim() + ')' : '')) : '';
+        const finalNote = [autoNotes.join(', '), discText, f.note.trim()].filter(Boolean).join(' • ');
+        const payload = { patientId: patient.id, date: f.date || todayISO(), ageAtVisit, bt: f.bt, bpSys: f.bpSys, bpDia: f.bpDia, pr: f.pr, weight: f.weight, painScore: f.painScore, painPoints: JSON.parse(JSON.stringify(f.painPoints)), needleCount: f.needleCount === '' ? '' : Number(f.needleCount), acuPoints: (f.acuPoints || '').trim(), mediaIds: (f.mediaIds || []).slice(), chiefComplaint: f.chiefComplaint.trim(), presentIllness: f.presentIllness.trim(), pastTreatment: f.pastTreatment.trim(), analysis: f.analysis.trim(), diagnosis: f.diagnosis.trim(), treatments: Object.assign({}, f.treatments), doctor: f.doctor.trim() || 'พจ.หยางฉิน', procedures, herbs: JSON.parse(JSON.stringify(f.selectedHerbs)), subtotal: subtotalAmount, discount: discountAmount, discountNote: f.discountNote.trim(), paymentMethod, totalAmount, note: finalNote };
+        let vid = state.editingVisitId;
+        if (state.editingVisitId) { const ex = state.data.visits.find(v => v.id === state.editingVisitId); if (ex) Object.assign(ex, payload); }
+        else { vid = 'vis_' + Date.now(); state.data.visits.push(Object.assign({ id: vid, boughtCourses, usedCourses }, payload)); }
+        state.queuedPatientIds = (state.queuedPatientIds || []).filter(id => id !== patient.id);
+        persist(); resetOpdForm(); toast('บันทึกการรักษาเรียบร้อยแล้ว'); showSavedVisitModal(vid, patient.id, !!state.editingVisitId);
+      }
+      function showSavedVisitModal(visitId, patientId, isEdit) {
+        openModal('<div class="modal-head"><strong>✓ ' + (isEdit ? 'แก้ไขประวัติการรักษาเรียบร้อย' : 'บันทึกการรักษาเรียบร้อย') + '</strong><button type="button" data-action="close-modal" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">×</button></div><div class="modal-body" style="text-align:center;"><p style="margin-bottom:14px;">ข้อมูลถูกบันทึกลงในเวชระเบียน ทะเบียนรายเดือน และบัญชีรายรับเรียบร้อยแล้ว</p><div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-primary" data-action="print-opd" data-id="' + esc(visitId) + '">🖨️ พิมพ์ใบ OPD Card</button><button type="button" class="btn btn-gold" data-action="go-profile" data-id="' + esc(patientId) + '">ดูประวัติรายบุคคล</button><button type="button" class="btn btn-outline" data-action="close-modal">ปิด</button></div></div>');
+      }
+
+      // =====================================================================
+      // 5. SEARCH UPDATERS & 4-VIEW BODY MAP SVG
+      // =====================================================================
+      function updateOpdPatientSearchResults(val) {
+        state.opdSearch = val; const box = document.getElementById('opdPatientSearchResults'); if (!box) return;
+        const q = (val || '').trim().toLowerCase(); if (!q) { box.classList.remove('open'); box.innerHTML = ''; return; }
+        const matched = state.data.patients.filter(p => (p.name || '').toLowerCase().includes(q) || (p.hn || '').toLowerCase().includes(q) || (p.phone || '').includes(q) || (p.idCard || '').includes(q)).slice(0, 8);
+        box.innerHTML = matched.length === 0 ? '<div class="search-item" style="color:var(--text-muted);">ไม่พบข้อมูลคนไข้</div>' : matched.map(p => '<div class="search-item" data-action="select-opd-patient" data-id="' + esc(p.id) + '"><div><span class="badge badge-gold">' + esc(p.hn) + '</span> <strong>' + esc(p.name) + '</strong></div><div style="font-size:12px;color:var(--text-muted);">' + esc(p.phone || '-') + '</div></div>').join('');
+        box.classList.add('open');
+      }
+      function updateOpdHerbSearchResults(val, forceOpen) {
+        state.herbSearch = val; const box = document.getElementById('opdHerbSearchResults'); if (!box) return;
+        const q = (val || '').trim().toLowerCase(), list = state.data.settings.herbs.filter(h => !q || (h.name || '').toLowerCase().includes(q) || (h.form || '').toLowerCase().includes(q) || (h.benefit || '').toLowerCase().includes(q) || String(h.price || '').includes(q));
+        if (!forceOpen && !q && !box.classList.contains('open')) return;
+        box.innerHTML = list.length === 0 ? '<div class="search-item" style="color:var(--text-muted);">ไม่พบยาจีนหรือสินค้า</div>' : list.map(h => '<div class="search-item" data-action="add-herb-quick" data-id="' + esc(h.id) + '"><div style="flex:1;"><div><strong>' + esc(h.name) + '</strong> <span class="badge badge-green">' + esc(h.form) + '</span></div><div style="font-size:12px;color:var(--text-muted);">' + esc(h.benefit || '-') + ' • <strong>' + money(h.price) + ' บ.</strong> (คงเหลือ ' + h.stock + ')</div></div><button type="button" class="btn btn-gold btn-xs" data-action="add-herb-quick" data-id="' + esc(h.id) + '">+ เพิ่ม</button></div>').join('');
+        box.classList.add('open');
+      }
+      function updateProfileSearchResults(val) {
+        state.profileSearch = val; const box = document.getElementById('profileSearchResults'); if (!box) return;
+        const q = (val || '').trim().toLowerCase(); if (!q) { box.classList.remove('open'); box.innerHTML = ''; return; }
+        const matched = state.data.patients.filter(p => (p.name || '').toLowerCase().includes(q) || (p.hn || '').toLowerCase().includes(q) || (p.phone || '').includes(q) || (p.idCard || '').includes(q)).slice(0, 8);
+        box.innerHTML = matched.length === 0 ? '<div class="search-item" style="color:var(--text-muted);">ไม่พบคนไข้</div>' : matched.map(p => '<div class="search-item" data-action="go-profile" data-id="' + esc(p.id) + '"><span><span class="badge badge-gold">' + esc(p.hn) + '</span> <strong>' + esc(p.name) + '</strong></span><span style="font-size:12px;color:var(--text-muted);">' + esc(p.phone || '-') + '</span></div>').join('');
+        box.classList.add('open');
+      }
+      function updateApptSearchResults(val) {
+        state.apptSearch = val; const box = document.getElementById('apptSearchResults'); if (!box) return;
+        const q = (val || '').trim().toLowerCase(); if (!q) { box.classList.remove('open'); box.innerHTML = ''; return; }
+        const matched = state.data.patients.filter(p => (p.name || '').toLowerCase().includes(q) || (p.hn || '').toLowerCase().includes(q) || (p.phone || '').includes(q) || (p.idCard || '').includes(q)).slice(0, 6);
+        box.innerHTML = matched.length === 0 ? '<div class="search-item" style="color:var(--text-muted);">ไม่พบคนไข้เก่า</div>' : matched.map(p => '<div class="search-item" data-action="select-appt-patient" data-id="' + esc(p.id) + '"><span><strong>' + esc(p.hn) + '</strong> ' + esc(p.name) + '</span><span style="font-size:12px;color:var(--text-muted);">' + esc(p.phone || '-') + '</span></div>').join('');
+        box.classList.add('open');
+      }
+      function buildHnTableRows(searchVal) {
+        const q = (searchVal || '').trim().toLowerCase();
+        const list = state.data.patients.filter(p => !q || (p.name || '').toLowerCase().includes(q) || (p.hn || '').toLowerCase().includes(q) || (p.phone || '').includes(q) || (p.idCard || '').includes(q));
+        if (!list.length) return '<tr><td colspan="9" class="text-center" style="padding:24px;color:var(--text-muted);">ไม่พบข้อมูลคนไข้</td></tr>';
+        return list.map(p => {
+          const cRem = state.data.courses.filter(c => c.patientId === p.id && c.remaining > 0);
+          const vCnt = state.data.visits.filter(v => v.patientId === p.id).length;
+          return '<tr><td><span class="badge badge-gold">' + esc(p.hn) + '</span></td><td>' + esc(p.idCard || '-') + '</td><td><div style="display:flex;align-items:center;gap:8px;">' + renderAvatarSlotHTML(p.id, p.name, p.avatarMediaId, 'sm', p.gender) + dblName(p.id, p.name) + '</div></td><td class="text-center">' + (getCurrentAge(p) !== '' ? getCurrentAge(p) + ' ปี' : '-') + '</td><td>' + esc(p.phone || '-') + '</td><td>' + esc(p.underlyingDisease || '-') + '</td><td class="text-center">' + vCnt + ' ครั้ง</td><td>' + (cRem.length ? cRem.map(c => '<span class="badge badge-green">' + esc(c.name) + ' (' + c.remaining + ')</span>').join(' ') : '-') + '</td><td class="text-right" style="white-space:nowrap;"><button type="button" class="btn btn-gold btn-xs" data-action="go-profile" data-id="' + esc(p.id) + '">ดูประวัติ</button> <button type="button" class="btn btn-primary btn-xs" data-action="select-opd-patient" data-id="' + esc(p.id) + '">ส่งตรวจ</button> <button type="button" class="btn btn-danger btn-xs" data-action="delete-patient" data-id="' + esc(p.id) + '">🗑️ ลบ</button></td></tr>';
+        }).join('');
+      }
+      function buildSettingsHerbRows(searchVal) {
+        const q = (searchVal || '').trim().toLowerCase();
+        const list = state.data.settings.herbs.filter(h => !q || (h.name || '').toLowerCase().includes(q) || (h.form || '').toLowerCase().includes(q) || (h.benefit || '').toLowerCase().includes(q) || String(h.price || '').includes(q));
+        if (!list.length) return '<tr><td colspan="7" class="text-center" style="padding:20px;color:var(--text-muted);">ไม่พบรายการยาจีน</td></tr>';
+        return list.map((h, i) => '<tr><td class="text-center">' + (i + 1) + '</td><td><strong>' + esc(h.name) + '</strong></td><td>' + esc(h.form) + '</td><td>' + esc(h.benefit) + '</td><td class="text-right"><strong>' + money(h.price) + '</strong></td><td class="text-center"><button type="button" class="btn btn-outline btn-xs" data-action="adj-herb-stock" data-id="' + esc(h.id) + '" data-delta="-1">-1</button><strong style="margin:0 8px;">' + h.stock + '</strong><button type="button" class="btn btn-outline btn-xs" data-action="adj-herb-stock" data-id="' + esc(h.id) + '" data-delta="1">+1</button></td><td class="text-right"><button type="button" class="btn btn-outline btn-xs" data-action="open-herb-modal" data-id="' + esc(h.id) + '">✏️</button> <button type="button" class="btn btn-danger btn-xs" data-action="delete-herb-setting" data-id="' + esc(h.id) + '">🗑️</button></td></tr>').join('');
+      }
+      function renderBodyMapSVG(points, interactive) {
+        const circles = (points || []).map(pt => '<g><circle cx="' + pt.x + '" cy="' + pt.y + '" r="9" fill="rgba(192,57,43,0.26)" stroke="#c0392b" stroke-width="2.2"></circle><circle cx="' + pt.x + '" cy="' + pt.y + '" r="3" fill="#c0392b"></circle></g>').join('');
+        return '<svg viewBox="0 0 520 260" ' + (interactive ? 'id="opdBodyMapSvg"' : '') + '><rect x="0" y="0" width="520" height="260" rx="10" fill="#fdfcf9"></rect><line x1="130" y1="22" x2="130" y2="248" stroke="#ece7dc" stroke-dasharray="4 4"></line><line x1="260" y1="22" x2="260" y2="248" stroke="#ece7dc" stroke-dasharray="4 4"></line><line x1="390" y1="22" x2="390" y2="248" stroke="#ece7dc" stroke-dasharray="4 4"></line><text x="65" y="16" text-anchor="middle" font-size="11.5" fill="#2d5a47" font-weight="700">ด้านหน้า (Front)</text><text x="195" y="16" text-anchor="middle" font-size="11.5" fill="#2d5a47" font-weight="700">ด้านข้างซ้าย (Left)</text><text x="325" y="16" text-anchor="middle" font-size="11.5" fill="#2d5a47" font-weight="700">ด้านข้างขวา (Right)</text><text x="455" y="16" text-anchor="middle" font-size="11.5" fill="#2d5a47" font-weight="700">ด้านหลัง (Back)</text><g stroke="#3d352e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M58,56 L72,56 L74,73 L56,73 Z" fill="#ffe9d6"></path><circle cx="65" cy="43" r="17.5" fill="#ffe9d6"></circle><path d="M47,40 C50,25 80,25 83,40 C77,33 70,32 65,35 C60,32 53,33 47,40 Z" fill="#5a4a3f"></path><path d="M46,72 C53,70 77,70 84,72 L89,126 C84,138 78,144 65,144 C52,144 46,138 41,126 Z" fill="#fff5eb"></path><path d="M46,73 L32,102 L24,133 L33,136 L43,108 L50,86" fill="#ffe9d6"></path><path d="M84,73 L98,102 L106,133 L97,136 L87,108 L80,86" fill="#ffe9d6"></path><path d="M47,140 L63,140 L61,226 L45,226 Z" fill="#ffe9d6"></path><path d="M67,140 L83,140 L85,226 L69,226 Z" fill="#ffe9d6"></path><rect x="188" y="56" width="13" height="17" rx="3" fill="#ffe9d6"></rect><circle cx="194" cy="43" r="17" fill="#ffe9d6"></circle><path d="M183,72 C192,71 204,74 207,88 L208,128 C207,138 203,144 197,145 L183,144 Z" fill="#fff5eb"></path><path d="M184,144 L204,144 L202,226 L186,226 Z" fill="#ffe9d6"></path><rect x="319" y="56" width="13" height="17" rx="3" fill="#ffe9d6"></rect><circle cx="326" cy="43" r="17" fill="#ffe9d6"></circle><path d="M337,72 C328,71 316,74 313,88 L312,128 C313,138 317,144 323,145 L337,144 Z" fill="#fff5eb"></path><path d="M316,144 L336,144 L334,226 L318,226 Z" fill="#ffe9d6"></path><path d="M448,56 L462,56 L464,73 L446,73 Z" fill="#e6d0be"></path><circle cx="455" cy="43" r="17.5" fill="#5a4a3f"></circle><path d="M436,72 C443,70 467,70 474,72 L479,126 C474,138 468,144 455,144 C442,144 436,138 431,126 Z" fill="#fff5eb"></path><path d="M436,73 L422,102 L414,133 L423,136 L433,108 L440,86" fill="#e6d0be"></path><path d="M474,73 L488,102 L496,133 L487,136 L477,108 L470,86" fill="#e6d0be"></path><path d="M437,140 L453,140 L451,226 L435,226 Z" fill="#e6d0be"></path><path d="M457,140 L473,140 L475,226 L459,226 Z" fill="#e6d0be"></path></g>' + circles + '</svg>';
+      }
+
+      // =====================================================================
+      // 6. PAGES & MODALS (OPD, PROFILE, MONTHLY, HN, FINANCE, SETTINGS, ACU, COURSES)
+      // =====================================================================
+      function renderOpdPage() {
+        const f = state.opd;
+        const existingPatient = state.selectedPatientId ? state.data.patients.find(p => p.id === state.selectedPatientId) : null;
+        const isQueued = !!(existingPatient && (state.queuedPatientIds || []).includes(existingPatient.id));
+        const patientCourses = existingPatient ? state.data.courses.filter(c => c.patientId === existingPatient.id && c.remaining > 0) : [];
+        const subtotal = calcOpdSubtotal(), total = calcOpdTotal();
+
+        const stickyBanner =
+          '<div class="opd-sticky-patient" id="opdStickyPatientBar">' +
+            '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+              renderAvatarSlotHTML(existingPatient ? existingPatient.id : '', f.name || 'คนไข้ใหม่', f.avatarMediaId, 'sm', f.gender) +
+              '<div>' +
+                '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                  '<span class="badge badge-gold">' + esc(f.hn || nextHN()) + '</span>' +
+                  '<strong style="font-size:16.5px;color:var(--primary);">' + esc(f.name ? f.name : 'ยังไม่ได้ระบุชื่อคนไข้ (คนไข้ใหม่)') + '</strong>' +
+                  '<span class="badge badge-green">' + esc(f.gender || '-') + (f.age !== '' ? ' • ' + esc(f.age) + ' ปี' : '') + '</span>' +
+                  (isQueued ? '<span class="badge badge-gold">ถูกส่งตรวจแล้ว</span>' : '') +
+                  (state.editingVisitId ? '<span class="badge badge-red">กำลังแก้ประวัติเดิม</span>' : '') +
+                '</div>' +
+                '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">📞 ' + esc(f.phone || '-') + ' • 📍 ' + esc(f.address || 'ยังไม่ระบุที่อยู่') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              (existingPatient ? '<button type="button" class="btn btn-outline btn-xs" data-action="edit-patient" data-id="' + esc(existingPatient.id) + '">✏️ แก้ไขที่อยู่/ส่วนตัว</button>' : '') +
+              (isQueued ? '<button type="button" class="btn btn-danger btn-xs" data-action="cancel-send-opd" data-id="' + esc(existingPatient.id) + '">✕ ยกเลิกการส่งตรวจ</button>' : '') +
+              '<button type="button" class="btn btn-gold btn-xs" data-action="jump-billing-section">💳 สรุปจ่ายเงิน</button>' +
+            '</div>' +
+          '</div>';
+
+        return stickyBanner +
+          '<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;"><div class="search-box" style="flex:1;min-width:240px;"><input type="text" id="opdPatientSearchInput" placeholder="🔍 ค้นหาคนไข้เดิม (ชื่อ / HN / เบอร์โทร / เลขบัตร ปชช.)" value="' + esc(state.opdSearch) + '"><div class="search-results" id="opdPatientSearchResults"></div></div><button type="button" class="btn btn-primary" data-action="new-patient-opd">+ เพิ่มคนไข้ใหม่</button></div>' +
+            '<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><button type="button" class="btn btn-outline btn-xs" data-action="toggle-opd-directory">' + (state.opdDirectoryOpen ? 'ซ่อนสารบัญรายชื่อคนไข้ ▲' : 'เปิดสารบัญรายชื่อคนไข้ทั้งหมด (' + state.data.patients.length + ') ▼') + '</button><span style="font-size:12px;color:var(--text-muted);">แตะรายชื่อเพื่อดึงเข้า OPD ได้ทันที</span></div>' +
+            (state.opdDirectoryOpen ? '<div style="margin-top:8px;max-height:210px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;padding:8px;background:var(--cream-bg);border:1px solid var(--border);border-radius:10px;">' + state.data.patients.map((pt, i) => '<div class="queue-item ' + (pt.id === state.selectedPatientId ? 'active' : '') + '" style="margin-bottom:0;" data-action="select-opd-patient" data-id="' + esc(pt.id) + '"><div><strong style="font-size:11.5px;color:var(--text-muted);">' + (i + 1) + '.</strong> <span class="badge badge-gold">' + esc(pt.hn) + '</span></div><div style="font-weight:700;margin-top:2px;">' + esc(pt.name) + '</div><div style="font-size:11.5px;color:var(--text-muted);">' + esc(pt.phone || '-') + '</div></div>').join('') + '</div>' : '') +
+            (existingPatient && !state.editingVisitId ? '<div style="margin-top:10px;padding:10px 12px;background:var(--primary-light);border:1px solid var(--sage-border);border-radius:9px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><span class="badge badge-green">คนไข้เดิม</span> <span class="badge badge-gold">' + esc(existingPatient.hn) + '</span> ' + dblName(existingPatient.id, existingPatient.name) + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + (isQueued ? '<button type="button" class="btn btn-danger btn-xs" data-action="cancel-send-opd" data-id="' + esc(existingPatient.id) + '">✕ ยกเลิกการส่งตรวจ</button>' : '') + '<button type="button" class="btn btn-outline btn-xs" data-action="reset-opd">ล้าง/เปลี่ยนคนไข้</button></div></div>' : '') +
+          '</div>' +
+          '<div class="card" id="opdFormAnchor"><div class="card-header"><div class="card-title">ข้อมูลเวชระเบียน (OPD Card)</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + (existingPatient ? '<button type="button" class="btn btn-outline btn-xs" data-action="toggle-opd-basic">' + (state.showBasicInfoInOpd ? 'ซ่อนข้อมูลพื้นฐานคงที่ ▲' : 'ดู/แก้ข้อมูลพื้นฐานคงที่ ▼') + '</button>' : '') + '<button type="button" class="btn btn-gold btn-xs" data-action="open-opd-summary-modal">📋 ป๊อปอัปสรุปข้อมูลทั้งหมด</button></div></div>' +
+            '<div class="avatar-bar">' + renderAvatarSlotHTML(state.selectedPatientId, f.name, f.avatarMediaId, '', f.gender) + '<div style="flex:1;min-width:180px;"><div style="font-weight:700;font-size:13.5px;color:var(--primary);">รูปโปรไฟล์คนไข้</div><div style="font-size:12px;color:var(--text-muted);">ถ่ายสดจากกล้องหรือเลือกจากคลังรูปภาพ</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-gold btn-xs" data-action="open-avatar-camera" data-pid="' + esc(state.selectedPatientId || '') + '">📷 ถ่ายรูปโปรไฟล์</button><button type="button" class="btn btn-outline btn-xs" data-action="pick-avatar-gallery" data-pid="' + esc(state.selectedPatientId || '') + '">🖼️ เลือกจากคลังภาพ</button>' + (f.avatarMediaId ? '<button type="button" class="btn btn-danger btn-xs" data-action="clear-avatar" data-pid="' + esc(state.selectedPatientId || '') + '">ลบรูป</button>' : '') + '</div></div>' +
+            '<div class="alert-strip"><div class="alert-chip-box allergy-box"><strong>⚠ แพ้ยา:</strong> <span style="font-weight:700;color:var(--red);">' + esc(f.allergy || 'ไม่มี') + '</span></div><div class="alert-chip-box disease-box"><strong>🩺 โรคประจำตัว:</strong> <span style="font-weight:700;color:#1f4e78;">' + esc(f.underlyingDisease || 'ไม่มีโรคประจำตัว') + '</span></div></div>' +
+            '<div class="cc-highlight-box" style="margin-bottom:12px;"><label>★ อาการสำคัญที่มา (กรอก/ตรวจก่อนเสมอ)</label><input type="text" data-opd-field="chiefComplaint" value="' + esc(f.chiefComplaint) + '" placeholder="เช่น ปวดตึงบ่าไหล่, ปวดเอวร้าวลงขา"></div>' +
+            (existingPatient && !state.showBasicInfoInOpd
+              ? '<div style="background:var(--cream-bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><strong>HN:</strong> ' + esc(f.hn) + ' • <strong>บัตร ปชช.:</strong> ' + esc(f.idCard || '-') + ' • <strong>ชื่อ:</strong> ' + esc(f.name) + ' (' + esc(f.gender) + ', ' + (f.age !== '' ? esc(f.age) + ' ปี' : '-') + ')</div><button type="button" class="btn btn-outline btn-xs" data-action="edit-patient" data-id="' + esc(existingPatient.id) + '">✏️ แก้ไขข้อมูลคนไข้ทุกช่อง</button></div><div><strong>เบอร์โทร:</strong> ' + esc(f.phone || '-') + ' • <strong>ที่อยู่:</strong> ' + esc(f.address || '-') + '</div><div><strong>ผู้ติดต่อฉุกเฉิน:</strong> ' + esc(f.emergencyName || '-') + ' (' + esc(f.emergencyRelation || '-') + ') • โทร ' + esc(f.emergencyPhone || '-') + '</div><div class="grid g-2" style="margin-top:8px;"><div class="field"><label>วันที่เข้ารับบริการ</label><input type="date" data-opd-field="date" value="' + esc(f.date) + '"></div><div class="field"><label>ปรับ/ต่อท้ายโรคประจำตัว (,)</label><div class="combo-wrap"><input type="text" id="opd_disease_input_compact" data-opd-field="underlyingDisease" value="' + esc(f.underlyingDisease) + '"><button type="button" class="combo-arrow" data-action="toggle-menu" data-target="opd_disease_menu_compact">▾</button><div class="combo-menu" id="opd_disease_menu_compact">' + DISEASE_PRESETS.map(d => '<div class="combo-opt" data-action="pick-disease" data-input="opd_disease_input_compact" data-menu="opd_disease_menu_compact" data-val="' + esc(d) + '" data-is-opd="1">' + esc(d) + '</div>').join('') + '</div></div></div></div></div>'
+              : '<div class="grid g-4"><div class="field"><label>วันที่</label><input type="date" data-opd-field="date" value="' + esc(f.date) + '"></div><div class="field"><label>HN</label><input type="text" data-opd-field="hn" value="' + esc(f.hn) + '" ' + (existingPatient ? 'readonly' : '') + '></div><div class="field"><label>เลขบัตร ปชช.</label><input type="text" data-opd-field="idCard" value="' + esc(f.idCard) + '"></div><div class="field"><label>ชื่อ-นามสกุล *</label><input type="text" data-opd-field="name" value="' + esc(f.name) + '"></div><div class="field"><label>เพศ</label><select data-opd-field="gender"><option ' + (f.gender === 'หญิง' ? 'selected' : '') + '>หญิง</option><option ' + (f.gender === 'ชาย' ? 'selected' : '') + '>ชาย</option></select></div><div class="field"><label>วันเกิด</label><input type="date" data-opd-field="dob" value="' + esc(f.dob) + '"></div><div class="field"><label>อายุ</label><input type="number" id="opd_age" data-opd-field="age" value="' + esc(f.age) + '"></div><div class="field"><label>เบอร์โทร</label><input type="tel" data-opd-field="phone" value="' + esc(f.phone) + '"></div></div><div class="grid g-3" style="margin-top:10px;"><div class="field"><label>ที่อยู่</label><textarea data-opd-field="address" style="min-height:48px;">' + esc(f.address) + '</textarea></div><div class="field"><label>แพ้ยา</label><input type="text" data-opd-field="allergy" value="' + esc(f.allergy) + '"></div><div class="field"><label>โรคประจำตัว</label><div class="combo-wrap"><input type="text" id="opd_disease_input" data-opd-field="underlyingDisease" value="' + esc(f.underlyingDisease) + '"><button type="button" class="combo-arrow" data-action="toggle-menu" data-target="opd_disease_menu">▾</button><div class="combo-menu" id="opd_disease_menu">' + DISEASE_PRESETS.map(d => '<div class="combo-opt" data-action="pick-disease" data-input="opd_disease_input" data-menu="opd_disease_menu" data-val="' + esc(d) + '" data-is-opd="1">' + esc(d) + '</div>').join('') + '</div></div></div></div><div class="grid g-3" style="margin-top:10px;"><div class="field"><label>ผู้ติดต่อฉุกเฉิน</label><input type="text" data-opd-field="emergencyName" value="' + esc(f.emergencyName) + '"></div><div class="field"><label>ความสัมพันธ์</label><input type="text" data-opd-field="emergencyRelation" value="' + esc(f.emergencyRelation) + '"></div><div class="field"><label>เบอร์ฉุกเฉิน</label><input type="tel" data-opd-field="emergencyPhone" value="' + esc(f.emergencyPhone) + '"></div></div>') +
+          '</div>' +
+          '<div class="card" style="padding:10px 14px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div style="font-size:13px;"><strong>สัญญาณชีพย่อ:</strong> BT ' + esc(f.bt || '-') + '°C • BP ' + esc(f.bpSys || '-') + '/' + esc(f.bpDia || '-') + ' • PR ' + esc(f.pr || '-') + ' • นน. ' + esc(f.weight || '-') + ' กก.</div><button type="button" class="btn btn-outline btn-xs" data-action="toggle-opd-vitals">' + (state.showVitalsInOpd ? 'ซ่อนสัญญาณชีพ ▲' : 'แก้ไขสัญญาณชีพ ▼') + '</button></div>' + (state.showVitalsInOpd ? '<div class="grid g-4" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);"><div class="field"><label>BT</label><input type="text" data-opd-field="bt" value="' + esc(f.bt) + '"></div><div class="field"><label>BP</label><div style="display:flex;gap:4px;"><input type="text" data-opd-field="bpSys" value="' + esc(f.bpSys) + '"><span>/</span><input type="text" data-opd-field="bpDia" value="' + esc(f.bpDia) + '"></div></div><div class="field"><label>PR</label><input type="text" data-opd-field="pr" value="' + esc(f.pr) + '"></div><div class="field"><label>Weight</label><input type="text" data-opd-field="weight" value="' + esc(f.weight) + '"></div></div>' : '') + '</div>' +
+          '<div class="card"><div class="card-header"><div class="card-title">Pain Score, แผนภาพจุดปวด (4 มุมมอง), จุดฝังเข็ม &amp; ภาพถ่ายแนบ</div></div><div style="margin-bottom:12px;padding:10px 12px;background:var(--cream-bg);border:1px solid var(--border);border-radius:10px;"><div id="painScoreLabel" style="font-size:13px;font-weight:700;color:var(--primary);">Pain Score: ' + Number(f.painScore || 0) + ' / 10 (' + getPainScoreDesc(f.painScore || 0) + ')</div><div class="pain-score-row">' + [0,1,2,3,4,5,6,7,8,9,10].map(n => '<button type="button" class="ps-btn ps-g' + (n === 0 ? 0 : n <= 3 ? 1 : n <= 6 ? 2 : n <= 8 ? 3 : 4) + (Number(f.painScore) === n ? ' active' : '') + '" data-action="set-pain-score" data-score="' + n + '">' + n + '</button>').join('') + '</div></div><div class="bodymap-wrap"><div class="svg-box">' + renderBodyMapSVG(f.painPoints, true) + '</div><div><div class="side-bar"><strong style="font-size:12.5px;color:#8c6506;">เลือกข้าง:</strong>' + ['ซ้าย','ขวา','ทั้งคู่'].map(s => '<button type="button" class="btn ' + (state.bodySide === s ? 'btn-gold' : 'btn-outline') + ' btn-xs" data-action="set-body-side" data-side="' + s + '">' + s + '</button>').join('') + '<button type="button" class="btn btn-danger btn-xs" style="margin-left:auto;" data-action="clear-pain-points">ล้างจุดทั้งหมด</button></div><div class="region-btns">' + BODY_REGIONS.map(r => '<button type="button" class="btn btn-outline btn-xs" data-action="add-body-region" data-region="' + r.id + '">+ ' + esc(r.label) + '</button>').join('') + '</div><div class="pain-tags">' + (f.painPoints.length ? f.painPoints.map(pt => '<span class="pain-tag">' + esc(pt.label) + ' <button type="button" data-action="remove-pain-point" data-id="' + esc(pt.id) + '">×</button></span>').join('') : '<span style="font-size:12.5px;color:var(--text-muted);">ยังไม่ได้ระบุตำแหน่งอาการปวด</span>') + '</div></div></div><div class="grid g-2" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);"><div class="field"><label>จำนวนเข็มที่สั่ง/ใช้ไปทั้งหมดครั้งนี้</label><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-xs" data-action="adj-needle" data-delta="-1">-</button><input type="number" min="0" id="opdNeedleInput" data-opd-field="needleCount" value="' + esc(f.needleCount) + '" style="width:100px;"><button type="button" class="btn btn-outline btn-xs" data-action="adj-needle" data-delta="1">+</button><button type="button" class="btn btn-danger btn-xs" data-action="clear-needle">ล้าง</button></div></div><div class="field"><div style="display:flex;justify-content:space-between;align-items:center;"><label>จุดฝังเข็มที่เลือกใช้ (ภาษาไทย)</label><button type="button" class="btn btn-gold btn-xs" data-action="open-acu-picker">📍 คลัง 24 โรค</button></div><input type="text" id="opdAcuPointsInput" data-opd-field="acuPoints" value="' + esc(f.acuPoints) + '"></div></div><div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><strong style="font-size:13.5px;color:var(--primary);">ภาพถ่ายและสื่อประกอบการตรวจรักษา</strong><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-gold btn-xs" data-action="open-live-camera" data-kind="image">📷 ถ่ายรูปสด</button><button type="button" class="btn btn-gold btn-xs" data-action="open-live-camera" data-kind="video">🎥 ถ่ายวิดีโอสด</button><button type="button" class="btn btn-outline btn-xs" data-action="trigger-opd-media" data-kind="image">🖼️ คลังรูปภาพ</button><button type="button" class="btn btn-outline btn-xs" data-action="trigger-opd-media" data-kind="video">📁 คลังวิดีโอ</button><input type="file" id="opdMediaFileInput" multiple style="display:none;"></div></div><div class="media-grid">' + ((f.mediaIds && f.mediaIds.length) ? f.mediaIds.map(mid => '<div class="media-card" data-media-slot="' + esc(mid) + '" data-owner="opd">กำลังโหลดสื่อ...</div>').join('') : '<div style="font-size:12.5px;color:var(--text-muted);">ยังไม่มีไฟล์แนบในครั้งนี้</div>') + '</div></div></div>' +
+          '<div class="card"><div class="card-header"><div class="card-title">ประวัติการเจ็บป่วย &amp; การวินิจฉัย</div></div><div class="grid g-2"><div class="field"><label>อาการปัจจุบัน (PI)</label><textarea data-opd-field="presentIllness">' + esc(f.presentIllness) + '</textarea></div><div class="field"><label>ประวัติการรักษาก่อนหน้า</label><input type="text" data-opd-field="pastTreatment" value="' + esc(f.pastTreatment) + '"></div><div class="field"><label>การวิเคราะห์โรค</label><input type="text" data-opd-field="analysis" value="' + esc(f.analysis) + '"></div><div class="field"><label>การวินิจฉัยโรค</label><input type="text" data-opd-field="diagnosis" value="' + esc(f.diagnosis) + '"></div><div class="field"><label>แพทย์ผู้ทำการรักษา</label><input type="text" data-opd-field="doctor" value="' + esc(f.doctor) + '"></div></div><div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:14px;">' + [['acupuncture','ฝังเข็ม'],['cupping','ครอบแก้ว'],['guasha','กัวซา'],['herbs','ยาจีน'],['other','อื่นๆ']].map(pair => '<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" data-treat-key="' + pair[0] + '" ' + (f.treatments[pair[0]] ? 'checked' : '') + '> ' + pair[1] + '</label>').join('') + '</div></div>' +
+          '<div class="card"><div class="card-header"><div class="card-title">หัตถการ ยาจีน คอร์ส และสรุปค่าใช้จ่าย</div></div><div class="billing-zone proc-zone"><div style="font-weight:700;margin-bottom:8px;color:var(--primary);">1. หัตถการ</div><div class="choice-grid">' + state.data.settings.procedures.map(p => { const sel = f.selectedProcIds.includes(p.id); return '<div class="choice-card ' + (sel ? 'selected' : '') + '" data-action="toggle-proc" data-id="' + esc(p.id) + '"><div><strong>' + esc(p.name) + '</strong><div style="font-size:12.5px;color:var(--text-muted);">' + money(p.price) + ' บาท</div></div><div class="choice-check">' + (sel ? '✓' : '') + '</div></div>'; }).join('') + '</div></div><div class="billing-zone herb-zone"><div style="font-weight:700;margin-bottom:8px;color:#7d5806;">2. ยาจีน &amp; น้ำมันเขียว</div><div class="search-box"><div class="combo-wrap"><input type="text" id="opdHerbSearchInput" placeholder="🔍 ค้นหายาจีน..." value="' + esc(state.herbSearch) + '"><button type="button" class="combo-arrow" data-action="toggle-herb-dropdown">▾</button></div><div class="search-results" id="opdHerbSearchResults"></div></div>' + (f.selectedHerbs.length ? '<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">' + f.selectedHerbs.map(h => '<div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:8px 10px;border-radius:8px;border:1px solid var(--border);"><span><strong>' + esc(h.name) + '</strong> (' + money(h.price) + ' บ.)</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="btn btn-outline btn-xs" data-action="adj-opd-herb-qty" data-id="' + esc(h.uid) + '" data-delta="-1">-</button><strong>' + h.qty + '</strong><button type="button" class="btn btn-outline btn-xs" data-action="adj-opd-herb-qty" data-id="' + esc(h.uid) + '" data-delta="1">+</button><button type="button" class="btn btn-danger btn-xs" data-action="remove-opd-herb" data-id="' + esc(h.uid) + '">ลบ</button></div></div>').join('') + '</div>' : '') + '</div><div class="billing-zone course-zone"><div style="font-weight:700;margin-bottom:8px;color:#1f4e78;">3. คอร์สการรักษา</div>' + (patientCourses.length ? '<div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;">' + patientCourses.map(c => '<button type="button" class="btn ' + (f.useCourseIds.includes(c.id) ? 'btn-primary' : 'btn-outline') + ' btn-sm" data-action="toggle-use-course" data-id="' + esc(c.id) + '">ตัดสิทธิ์: ' + esc(c.name) + ' (' + c.remaining + '/' + c.total + ')</button>').join('') + '</div>' : '') + '<div class="choice-grid">' + state.data.settings.coursePackages.map(c => { const sel = f.buyCoursePkgIds.includes(c.id); return '<div class="choice-card ' + (sel ? 'selected' : '') + '" data-action="toggle-buy-course" data-id="' + esc(c.id) + '"><div><strong>' + esc(c.name) + '</strong><div style="font-size:12.5px;color:var(--text-muted);">' + money(c.price) + ' บาท</div></div><div class="choice-check">' + (sel ? '✓' : '') + '</div></div>'; }).join('') + '</div></div><div class="grid g-2" style="margin-bottom:12px;"><div class="field"><label>ส่วนลด (บาท)</label><input type="number" min="0" id="opdDiscountInput" value="' + esc(f.discount || 0) + '"></div><div class="field"><label>วิธีชำระเงิน</label><div style="display:flex;gap:8px;">' + ['เงินสด','เงินโอน','คอร์ส'].map(m => '<button type="button" class="btn ' + (f.paymentMethod === m ? 'btn-primary' : 'btn-outline') + ' btn-sm" style="flex:1;" data-action="set-payment" data-method="' + m + '">' + m + '</button>').join('') + '</div></div></div><div id="billingSummaryAnchor" class="billing-summary-box"><div><div style="font-size:12.5px;color:var(--text-muted);">ยอดรวมก่อนส่วนลด: <strong id="opdSubtotalDisplay">' + money(subtotal) + ' บาท</strong></div><div id="opdNetTotalDisplay" style="font-size:26px;font-weight:800;color:var(--primary);">' + money(total) + ' บาท</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-outline" data-action="reset-opd">ล้างฟอร์ม</button><button type="button" class="btn btn-gold" style="padding:10px 22px;font-size:15px;" data-action="save-opd">' + (state.editingVisitId ? '✓ บันทึกการแก้ไข' : '✓ บันทึกการรักษา') + '</button></div></div></div>';
+      }
+
+      function renderProfilePage() {
+        const today = todayISO(), todayVisitPids = state.data.visits.filter(v => v.date === today).map(v => v.patientId);
+        const queueIds = Array.from(new Set([].concat(state.queuedPatientIds || [], todayVisitPids)));
+        const queuePatients = queueIds.map(id => state.data.patients.find(p => p.id === id)).filter(Boolean);
+        if (!state.data.patients.length) return '<div class="card text-center" style="padding:40px;">ยังไม่มีข้อมูลคนไข้ในระบบ</div>';
+        const p = state.data.patients.find(x => x.id === state.profilePatientId) || state.data.patients[0]; state.profilePatientId = p.id;
+        const isQueued = (state.queuedPatientIds || []).includes(p.id);
+        const visits = state.data.visits.filter(v => v.patientId === p.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        const courses = state.data.courses.filter(c => c.patientId === p.id);
+        const baseList = state.profileListScope === 'today' ? queuePatients : state.data.patients;
+        const fq = (state.profileListFilter || '').trim().toLowerCase();
+        const shown = baseList.filter(qp => !fq || (qp.name || '').toLowerCase().includes(fq) || (qp.hn || '').toLowerCase().includes(fq) || (qp.phone || '').includes(fq));
+
+        return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;"><div style="display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:240px;"><div class="search-box" style="flex:1;min-width:200px;"><input type="text" id="profileSearchInput" placeholder="🔍 ค้นหาชื่อ / HN / เบอร์โทร..." value="' + esc(state.profileSearch) + '"><div class="search-results" id="profileSearchResults"></div></div><select id="profilePatientSelect" style="max-width:260px;">' + state.data.patients.map(x => '<option value="' + esc(x.id) + '" ' + (x.id === p.id ? 'selected' : '') + '>' + esc(x.hn) + ' - ' + esc(x.name) + '</option>').join('') + '</select></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" data-action="select-opd-patient" data-id="' + esc(p.id) + '">+ ส่งตรวจครั้งใหม่</button>' + (isQueued ? '<button type="button" class="btn btn-danger btn-sm" data-action="cancel-send-opd" data-id="' + esc(p.id) + '">✕ ยกเลิกการส่งตรวจ</button>' : '') + '<button type="button" class="btn btn-outline btn-sm" data-action="edit-patient" data-id="' + esc(p.id) + '">✏️ แก้ไขข้อมูลส่วนตัว</button><button type="button" class="btn btn-danger btn-sm" data-action="delete-patient" data-id="' + esc(p.id) + '">🗑️ ลบคนไข้</button></div></div><div style="background:var(--cream-bg);padding:14px;border-radius:10px;border:1px solid var(--border);"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' + renderAvatarSlotHTML(p.id, p.name, p.avatarMediaId, 'lg', p.gender) + '<div><span class="badge badge-gold">' + esc(p.hn) + '</span> <strong style="font-size:18px;color:var(--primary);">' + esc(p.name) + '</strong> <span class="badge badge-green">' + esc(p.gender) + ' • ' + (getCurrentAge(p) !== '' ? getCurrentAge(p) : '-') + ' ปี</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"><button type="button" class="btn btn-gold btn-xs" data-action="open-avatar-camera" data-pid="' + esc(p.id) + '">📷 ถ่ายรูปโปรไฟล์</button><button type="button" class="btn btn-outline btn-xs" data-action="pick-avatar-gallery" data-pid="' + esc(p.id) + '">🖼️ เลือกจากคลังภาพ</button>' + (p.avatarMediaId ? '<button type="button" class="btn btn-danger btn-xs" data-action="clear-avatar" data-pid="' + esc(p.id) + '">ลบรูป</button>' : '') + '</div></div></div><div class="grid g-3" style="font-size:13px;"><div><strong>บัตร ปชช.:</strong> ' + esc(p.idCard || '-') + '</div><div><strong>โทร:</strong> ' + esc(p.phone || '-') + '</div><div><strong>โรคประจำตัว:</strong> ' + esc(p.underlyingDisease || '-') + '</div><div><strong>ที่อยู่:</strong> ' + esc(p.address || '-') + '</div><div><strong>ฉุกเฉิน:</strong> ' + esc(p.emergencyName || '-') + ' (' + esc(p.emergencyPhone || '-') + ')</div><div><strong>คอร์ส:</strong> ' + (courses.length ? courses.map(c => c.name + ' (' + c.remaining + ')').join(', ') : '-') + '</div></div></div></div>' +
+          '<div class="master-detail-wrap ' + (state.profileSidebarHidden ? 'sidebar-hidden' : '') + '"><div class="card master-sidebar"><div class="card-header"><div class="card-title">รายชื่อคนไข้ (' + state.data.patients.length + ')</div><button type="button" class="btn btn-outline btn-xs" data-action="toggle-profile-sidebar">ซ่อนแถบ ✕</button></div><div class="master-filter-row"><button type="button" class="btn ' + (state.profileListScope === 'all' ? 'btn-primary' : 'btn-outline') + ' btn-xs" style="flex:1;" data-action="set-profile-scope" data-scope="all">ทั้งหมด</button><button type="button" class="btn ' + (state.profileListScope === 'today' ? 'btn-primary' : 'btn-outline') + ' btn-xs" style="flex:1;" data-action="set-profile-scope" data-scope="today">คิววันนี้</button></div><input type="text" id="profileListFilterInput" style="margin-bottom:8px;padding:7px 9px;font-size:13px;" placeholder="กรองรายชื่อ..." value="' + esc(state.profileListFilter) + '"><div class="master-list-scroll" id="profileMasterListScroll">' + shown.map((qp, idx) => '<div class="queue-item ' + (qp.id === p.id ? 'active' : '') + '" data-action="select-profile-sidebar" data-id="' + esc(qp.id) + '"><div><strong>' + (idx + 1) + '.</strong> <span class="badge badge-gold">' + esc(qp.hn) + '</span></div><div style="font-weight:700;margin-top:3px;">' + dblName(qp.id, qp.name) + '</div></div>').join('') + '</div></div><div id="profileRightPane"><div id="profileDetailAnchor"></div><h3 style="margin-bottom:10px;color:var(--primary);">ประวัติการรักษาทั้งหมด (' + visits.length + ' ครั้ง)</h3>' + (visits.length ? visits.map((v, idx) => '<div class="card"><div class="card-header"><div><span class="badge badge-green">ครั้งที่ ' + (visits.length - idx) + '</span> <strong>' + thaiDate(v.date) + '</strong></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-gold btn-xs" data-action="open-live-camera" data-id="' + esc(v.id) + '" data-kind="image">📷 ถ่ายรูปสด</button><button type="button" class="btn btn-gold btn-xs" data-action="open-live-camera" data-id="' + esc(v.id) + '" data-kind="video">🎥 ถ่ายวิดีโอสด</button><button type="button" class="btn btn-outline btn-xs" data-action="trigger-visit-media" data-id="' + esc(v.id) + '" data-kind="image">📎 แนบไฟล์</button><button type="button" class="btn btn-outline btn-xs" data-action="print-opd" data-id="' + esc(v.id) + '">🖨️ พิมพ์ใบ OPD Card</button><button type="button" class="btn btn-gold btn-xs" data-action="edit-visit" data-id="' + esc(v.id) + '">✏️ แก้ไข</button><button type="button" class="btn btn-danger btn-xs" data-action="delete-visit" data-id="' + esc(v.id) + '">🗑️ ลบ</button></div></div><div class="grid g-2"><div style="font-size:13.5px;display:flex;flex-direction:column;gap:5px;"><div class="cc-highlight-box" style="padding:7px 10px;"><label>★ อาการสำคัญที่มา</label><div style="font-weight:700;">' + esc(v.chiefComplaint || '-') + '</div></div><div><strong>ยอดชำระสุทธิ:</strong> <strong style="color:var(--primary);">' + money(v.totalAmount) + ' บาท</strong> (' + esc(v.paymentMethod) + ')</div></div><div class="svg-box">' + renderBodyMapSVG(v.painPoints || [], false) + '</div></div>' + ((v.mediaIds && v.mediaIds.length) ? '<div class="media-grid">' + v.mediaIds.map(mid => '<div class="media-card" data-media-slot="' + esc(mid) + '" data-owner="visit" data-visit-id="' + esc(v.id) + '">กำลังโหลดสื่อ...</div>').join('') + '</div>' : '') + '</div>').join('') : '<div class="card text-center" style="color:var(--text-muted);">ยังไม่มีประวัติ</div>') + '</div></div>';
+      }
+
+      function renderMonthlyPage() {
+        const y = state.monthlyYear, m = state.monthlyMonth, prefix = y + '-' + String(m + 1).padStart(2, '0');
+        const rows = state.data.visits.filter(v => (v.date || '').startsWith(prefix)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        return '<div class="card"><div class="card-header"><div class="card-title">ทะเบียนรายเดือน (' + THAI_MONTHS[m] + ' ' + (y + 543) + ')</div><div style="display:flex;gap:8px;"><button type="button" class="btn btn-primary btn-sm" data-action="print-monthly">🖨️ พิมพ์</button><button type="button" class="btn btn-gold btn-sm" data-action="export-monthly-csv">📥 CSV</button></div></div><div class="table-wrap"><table><thead><tr><th>วันที่</th><th>HN</th><th>ชื่อ</th><th>อาการ</th><th class="text-right">ยอด</th><th class="text-center">จัดการ</th></tr></thead><tbody>' + rows.map(v => { const p = state.data.patients.find(x => x.id === v.patientId) || {}; return '<tr><td>' + shortThaiDate(v.date) + '</td><td>' + esc(p.hn) + '</td><td>' + dblName(p.id, p.name, v.id) + '</td><td>' + esc(v.chiefComplaint || '-') + '</td><td class="text-right">' + money(v.totalAmount) + '</td><td class="text-center"><button type="button" class="btn btn-gold btn-xs" data-action="edit-visit" data-id="' + esc(v.id) + '">✏️</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
+      }
+      function renderHnPage() { return '<div class="card"><div class="card-header"><div class="card-title">ทะเบียนเวชระเบียน (HN)</div><input type="text" id="hnSearchInput" style="width:260px;" placeholder="🔍 ค้นหา..." value="' + esc(state.hnSearch) + '"></div><div class="table-wrap"><table><thead><tr><th>HN</th><th>บัตร ปชช.</th><th>ชื่อ</th><th>อายุ</th><th>โทร</th><th>โรค</th><th>ตรวจ</th><th>คอร์ส</th><th class="text-right">จัดการ</th></tr></thead><tbody id="hnTableBody">' + buildHnTableRows(state.hnSearch) + '</tbody></table></div></div>'; }
+      function renderFinancePage() { const inc = state.data.visits.reduce((s, v) => s + Number(v.totalAmount || 0), 0), exp = state.data.expenses.reduce((s, e) => s + Number(e.amount || 0), 0); return '<div class="grid g-3"><div class="stat-card"><div class="stat-label">รายรับรวม</div><div class="stat-val">' + money(inc) + ' บ.</div></div><div class="stat-card"><div class="stat-label">รายจ่ายรวม</div><div class="stat-val" style="color:var(--red);">' + money(exp) + ' บ.</div></div><div class="stat-card"><div class="stat-label">กำไรสุทธิ</div><div class="stat-val">' + money(inc - exp) + ' บ.</div></div></div>'; }
+      function renderSettingsPage() { return '<div class="card"><div class="card-header"><div class="card-title">คลังยาจีน &amp; ตั้งค่า</div><button type="button" class="btn btn-gold btn-sm" data-action="open-herb-modal">+ เพิ่มยาจีน</button></div><div class="table-wrap"><table><thead><tr><th>#</th><th>ชื่อ</th><th>รูปแบบ</th><th>สรรพคุณ</th><th class="text-right">ราคา</th><th class="text-center">คงเหลือ</th><th class="text-right">จัดการ</th></tr></thead><tbody id="settingsHerbTbody">' + buildSettingsHerbRows(state.settingsHerbSearch) + '</tbody></table></div></div>'; }
+      function renderAcupointsPage() { return ACU_24_DATA.map((c, i) => '<div class="acu-card"><strong>' + (i + 1) + '. ' + esc(c.th) + '</strong><div style="margin-top:6px;">' + c.core.map(pt => '<span class="syndrome-chip">' + esc(pt) + '</span>').join('') + '</div></div>').join(''); }
+      function renderCoursesPage() { return '<div class="card"><div class="card-title" style="margin-bottom:10px;">คอร์สคนไข้ (' + state.data.courses.length + ')</div><div class="table-wrap"><table><thead><tr><th>ชื่อ</th><th>คอร์ส</th><th class="text-center">คงเหลือ</th></tr></thead><tbody>' + state.data.courses.map(c => { const p = state.data.patients.find(x => x.id === c.patientId) || {}; return '<tr><td>' + dblName(p.id, p.name) + '</td><td>' + esc(c.name) + '</td><td class="text-center">' + c.remaining + '/' + c.total + '</td></tr>'; }).join('') + '</tbody></table></div></div>'; }
+
+      function openAppointmentModal() {
+        const today = todayISO();
+        const mode = (state.apptMode === 'new') ? 'new' : 'existing';
+        state.apptMode = mode;
+        const list = state.data.appointments.filter(a => state.apptTab === 'today' ? a.date === today : true).sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
+        const selPat = state.apptSelectedPid ? state.data.patients.find(p => p.id === state.apptSelectedPid) : null;
+        openModal(
+          '<div class="modal-head"><strong>📅 ตารางนัดคนไข้</strong><button type="button" data-action="close-modal" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">×</button></div>' +
+          '<div class="modal-body">' +
+            '<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;"><button type="button" class="btn ' + (state.apptTab === 'today' ? 'btn-primary' : 'btn-outline') + ' btn-sm" data-action="set-appt-tab" data-tab="today">นัดวันนี้ (' + state.data.appointments.filter(a => a.date === today).length + ')</button><button type="button" class="btn ' + (state.apptTab === 'all' ? 'btn-primary' : 'btn-outline') + ' btn-sm" data-action="set-appt-tab" data-tab="all">นัดทั้งหมด (' + state.data.appointments.length + ')</button></div>' +
+            '<div style="background:var(--cream-bg);padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">' +
+              '<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn ' + (mode === 'existing' ? 'btn-gold' : 'btn-outline') + ' btn-xs" data-action="set-appt-mode" data-mode="existing">คนไข้เก่า (มี HN)</button><button type="button" class="btn ' + (mode === 'new' ? 'btn-gold' : 'btn-outline') + ' btn-xs" data-action="set-appt-mode" data-mode="new">+ นัดคนไข้ใหม่</button></div>' +
+              (mode === 'existing'
+                ? '<div class="search-box" style="margin-bottom:8px;"><input type="text" id="apptSearchInput" placeholder="ค้นหาคนไข้เก่า..." value="' + esc(state.apptSearch) + '"><div class="search-results" id="apptSearchResults"></div></div>' + (selPat ? '<div style="margin-bottom:8px;"><span class="badge badge-green">เลือกแล้ว: ' + esc(selPat.hn) + ' ' + esc(selPat.name) + '</span> <button type="button" class="btn btn-outline btn-xs" data-action="clear-appt-patient">ล้าง</button></div>' : '')
+                : '<div class="grid g-2" style="margin-bottom:8px;"><input type="text" id="ap_new_name" placeholder="ชื่อ-นามสกุลคนไข้ใหม่ *" value="' + esc(state.apptDraftName || '') + '"><input type="tel" id="ap_new_phone" placeholder="เบอร์โทรศัพท์" value="' + esc(state.apptDraftPhone || '') + '"></div>') +
+              '<div class="grid g-3"><input type="date" id="ap_date" value="' + esc(state.apptDraftDate || today) + '"><input type="time" id="ap_time" value="' + esc(state.apptDraftTime || '10:00') + '"><input type="text" id="ap_note" placeholder="หัตถการ / อาการที่นัด" value="' + esc(state.apptDraftNote || '') + '"></div>' +
+              '<div style="text-align:right;margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" data-action="add-appt">+ บันทึกนัดหมาย</button></div>' +
+            '</div>' +
+            (list.length ? list.map(a => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:9px;margin-bottom:8px;flex-wrap:wrap;"><div><span class="badge badge-gold">' + shortThaiDate(a.date) + ' ' + esc(a.time) + '</span> <span class="badge ' + (a.status === 'มาแล้ว' ? 'badge-green' : 'badge-red') + '" style="cursor:pointer;" data-action="toggle-appt-status" data-id="' + esc(a.id) + '">' + esc(a.status || 'รอตรวจ') + '</span> ' + (a.patientId ? dblName(a.patientId, a.name) : '<strong>' + esc(a.name) + '</strong> <span class="badge badge-green">คนไข้ใหม่</span>') + '</div><div style="display:flex;gap:6px;"><button type="button" class="btn btn-primary btn-xs" data-action="send-appt-opd" data-id="' + esc(a.id) + '">ส่งตรวจ</button>' + (a.status === 'มาแล้ว' ? '<button type="button" class="btn btn-danger btn-xs" data-action="cancel-send-opd" data-id="' + esc(a.patientId || '') + '" data-appt-id="' + esc(a.id) + '">ยกเลิกการส่งตรวจ</button>' : '') + '<button type="button" class="btn btn-danger btn-xs" data-action="delete-appt" data-id="' + esc(a.id) + '">ลบ</button></div></div>').join('') : '<div class="text-center" style="padding:20px;color:var(--text-muted);">ไม่มีรายการนัดหมาย</div>') +
+          '</div>'
+        );
+      }
+
+      function openEditPatientModal(pid) {
+        const p = state.data.patients.find(x => x.id === pid); if (!p) return;
+        openModal('<div class="modal-head"><strong>✏️ แก้ไขข้อมูลคนไข้ (' + esc(p.hn) + ')</strong><button type="button" data-action="close-modal" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">×</button></div><div class="modal-body"><div class="grid g-2"><div class="field"><label>HN</label><input type="text" id="ep_hn" value="' + esc(p.hn || '') + '"></div><div class="field"><label>วันที่ลงทะเบียน</label><input type="date" id="ep_created" value="' + esc(p.createdAt || '') + '"></div><div class="field"><label>ชื่อ-นามสกุล</label><input type="text" id="ep_name" value="' + esc(p.name) + '"></div><div class="field"><label>บัตร ปชช.</label><input type="text" id="ep_idcard" value="' + esc(p.idCard || '') + '"></div><div class="field"><label>เพศ</label><select id="ep_gender"><option ' + (p.gender === 'หญิง' ? 'selected' : '') + '>หญิง</option><option ' + (p.gender === 'ชาย' ? 'selected' : '') + '>ชาย</option></select></div><div class="field"><label>วันเกิด</label><input type="date" id="ep_dob" value="' + esc(p.dob || '') + '"></div><div class="field"><label>เบอร์โทร</label><input type="tel" id="ep_phone" value="' + esc(p.phone || '') + '"></div><div class="field"><label>แพ้ยา</label><input type="text" id="ep_allergy" value="' + esc(p.allergy || 'ไม่มี') + '"></div><div class="field"><label>โรคประจำตัว</label><div class="combo-wrap"><input type="text" id="ep_disease" value="' + esc(p.underlyingDisease || 'ไม่มีโรคประจำตัว') + '"><button type="button" class="combo-arrow" data-action="toggle-menu" data-target="ep_disease_menu">▾</button><div class="combo-menu" id="ep_disease_menu">' + DISEASE_PRESETS.map(d => '<div class="combo-opt" data-action="pick-disease" data-input="ep_disease" data-menu="ep_disease_menu" data-val="' + esc(d) + '" data-is-opd="0">' + esc(d) + '</div>').join('') + '</div></div></div><div class="field"><label>ผู้ติดต่อฉุกเฉิน</label><input type="text" id="ep_em_name" value="' + esc(p.emergencyName || '') + '"></div><div class="field"><label>ความสัมพันธ์ฉุกเฉิน</label><input type="text" id="ep_em_rel" value="' + esc(p.emergencyRelation || '') + '"></div><div class="field"><label>เบอร์ฉุกเฉิน</label><input type="tel" id="ep_em_phone" value="' + esc(p.emergencyPhone || '') + '"></div></div><div class="field" style="margin-top:10px;"><label>ที่อยู่</label><textarea id="ep_addr" style="min-height:66px;">' + esc(p.address || '') + '</textarea></div><div style="text-align:right;margin-top:14px;"><button type="button" class="btn btn-outline" data-action="close-modal">ยกเลิก</button> <button type="button" class="btn btn-primary" data-action="save-edit-patient" data-id="' + esc(pid) + '">บันทึกข้อมูล</button></div></div>');
+      }
+
+      // =====================================================================
+      // 7. 2-PAGE OPD CARD PRINT & EVENTS
+      // =====================================================================
+      function buildOpdCardPagesHTML(visitId, forcedPatientId) {
+        let v = visitId ? state.data.visits.find(x => x.id === visitId) : null;
+        const pid = v ? v.patientId : forcedPatientId, p = state.data.patients.find(x => x.id === pid) || {};
+        const patientVisits = state.data.visits.filter(x => x.patientId === p.id).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        if (!v && patientVisits.length > 0) v = patientVisits[patientVisits.length - 1];
+        v = v || {};
+        const visitIdx = v.id ? patientVisits.findIndex(x => x.id === v.id) : -1;
+        const followUps = visitIdx >= 0 ? patientVisits.filter((_, i) => i !== visitIdx) : patientVisits.slice(0, Math.max(0, patientVisits.length - 1));
+        const chk = (label, active) => '<span class="opd-chk"><span class="opd-chk-box ' + (active ? 'on' : '') + '">' + (active ? '✓' : '') + '</span>' + esc(label) + '</span>';
+        const t = v.treatments || {};
+        const page1 = '<div class="opd-sheet-page"><div class="opd-p1-top"><div style="display:flex;gap:8px;">' + getClinicLogoHTML(48) + '<div style="font-size:11px;line-height:1.45;"><div style="font-size:14px;font-weight:800;">OPD CARD</div><div style="font-weight:700;">หยางฉิน คลินิกแพทย์แผนจีน</div><div>2 หมู่ 6 ต.บางระจัน อ.ค่ายบางระจัน จ.สิงห์บุรี 16150 โทร. 0890828493</div></div></div><div style="font-size:12px;line-height:1.75;"><div><strong>วันที่เข้ารับบริการ:</strong> ' + esc(thaiDate(v.date || todayISO())) + '</div><div><strong>แพ้ยา:</strong> ' + esc(p.allergy || 'ไม่มี') + '</div><div><strong>โรคประจำตัว:</strong> ' + esc(p.underlyingDisease || 'ไม่มีโรคประจำตัว') + '</div><div><strong>อาการสำคัญที่มา:</strong> ' + esc(v.chiefComplaint || '-') + '</div></div><div><div style="font-size:11.5px;font-weight:700;">HN</div><div class="opd-pill-box">' + esc(p.hn || '-') + '</div><div style="font-size:11.5px;font-weight:700;margin-top:6px;">เลขประจำตัวประชาชน</div><div class="opd-pill-box" style="font-size:12.5px;">' + esc(p.idCard || '-') + '</div></div></div><div class="opd-line-row"><div><strong>ชื่อ-นามสกุล:</strong> ' + esc(p.name || '-') + ' • <strong>เพศ:</strong> ' + esc(p.gender || '-') + ' • <strong>วันเกิด:</strong> ' + esc(thaiDate(p.dob)) + ' • <strong>อายุ:</strong> ' + esc(v.ageAtVisit != null ? v.ageAtVisit : (getCurrentAge(p) || '-')) + ' ปี</div><div><strong>ที่อยู่:</strong> ' + esc(p.address || '-') + ' • <strong>เบอร์:</strong> ' + esc(p.phone || '-') + '</div><div><strong>ผู้ติดต่อฉุกเฉิน:</strong> ' + esc(p.emergencyName || '-') + ' (' + esc(p.emergencyRelation || '-') + ') • ' + esc(p.emergencyPhone || '-') + '</div></div><div class="opd-p1-body"><div><div class="svg-box" style="padding:6px;">' + renderBodyMapSVG(v.painPoints || [], false) + '</div><div style="margin-top:10px;font-size:13px;font-weight:700;">Pain score: ' + esc(v.painScore != null ? v.painScore + ' / 10' : '-') + '</div></div><div style="font-size:12.5px;line-height:1.8;"><div style="border-bottom:1.5px solid #222;padding-bottom:6px;margin-bottom:8px;"><strong>BT</strong> ' + esc(v.bt || '-') + '°C • <strong>BP</strong> ' + esc(v.bpSys || '-') + '/' + esc(v.bpDia || '-') + ' • <strong>PR</strong> ' + esc(v.pr || '-') + ' • <strong>Weight</strong> ' + esc(v.weight || '-') + ' Kg.</div><div>• <strong>อาการสำคัญ:</strong> ' + esc(v.chiefComplaint || '-') + '</div><div>• <strong>อาการปัจจุบัน:</strong> ' + esc(v.presentIllness || '-') + '</div><div>• <strong>การวินิจฉัย:</strong> ' + esc(v.diagnosis || '-') + '</div><div style="margin-top:4px;">• <strong>การรักษา:</strong> ' + chk('ฝังเข็ม', !!t.acupuncture) + chk('ครอบแก้ว', !!t.cupping) + chk('กัวซา', !!t.guasha) + chk('ยาจีน', !!(t.herbs || (v.herbs && v.herbs.length))) + '</div><div style="margin-top:12px;"><strong>แพทย์ผู้ทำการรักษา:</strong> ' + esc(v.doctor || 'พจ.หยางฉิน') + '</div></div></div></div>';
+        const slots = [];
+        for (let i = 0; i < Math.max(2, followUps.length); i++) {
+          const fv = followUps[i], ft = (fv && fv.treatments) || {};
+          const fPts = (fv && fv.painPoints || []).map(pt => pt.label).filter((x, idx, arr) => arr.indexOf(x) === idx).join(', ');
+          slots.push('<div class="opd-p2-slot"><div class="opd-p2-head"><span>การรักษาครั้งที่ ' + (i + 2) + (fv ? ' (' + esc(thaiDate(fv.date)) + ')' : '') + '</span><span>Pain: ' + (fv && fv.painScore != null ? esc(fv.painScore + '/10') : '-') + '</span></div>' + (fv ? '<div class="opd-p2-body"><div class="svg-box" style="padding:4px;">' + renderBodyMapSVG(fv.painPoints || [], false) + '<div style="font-size:10.5px;color:#c0392b;margin-top:3px;">' + esc(fPts || 'ไม่ได้ระบุจุดปวด') + '</div></div><div style="font-size:11.8px;"><div><strong>Vitals:</strong> BT ' + esc(fv.bt || '-') + ' • BP ' + esc(fv.bpSys || '-') + '/' + esc(fv.bpDia || '-') + ' • PR ' + esc(fv.pr || '-') + '</div><div>• <strong>อาการปัจจุบัน:</strong> ' + esc(fv.presentIllness || fv.chiefComplaint || '-') + '</div><div>• <strong>การวินิจฉัย:</strong> ' + esc(fv.diagnosis || '-') + '</div><div style="margin-top:4px;">' + chk('ฝังเข็ม', !!ft.acupuncture) + chk('ครอบแก้ว', !!ft.cupping) + chk('กัวซา', !!ft.guasha) + chk('ยาจีน', !!(ft.herbs || (fv.herbs && fv.herbs.length))) + '</div><div><strong>ยอดชำระ:</strong> ' + money(fv.totalAmount || 0) + ' บ.</div></div></div>' : '<div style="color:#666;">รอระบุอาการติดตามครั้งถัดไป</div>') + '</div>');
+        }
+        const page2 = '<div class="opd-sheet-page"><div style="font-size:13px;font-weight:700;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between;"><span>บันทึกการติดตามอาการต่อเนื่อง — ' + esc(p.hn || '-') + ' ' + esc(p.name || '-') + '</span><span>แพ้ยา: ' + esc(p.allergy || 'ไม่มี') + '</span></div><div class="opd-p2-grid">' + slots.join('') + '</div></div>';
+        return { html: page1 + page2, patient: p, visit: v };
+      }
+
+      function printOpdCard(visitId, forcedPatientId) {
+        const built = buildOpdCardPagesHTML(visitId, forcedPatientId); if (!built || !built.visit) return;
+        const p = built.patient || {}, v = built.visit || {};
+        document.getElementById('printArea').innerHTML = built.html;
+        const htmlDoc = '<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>OPD Card</title><style>' + document.querySelector('style').innerHTML + '</style></head><body>' + built.html + '</body></html>';
+        const blobUrl = URL.createObjectURL(new Blob([htmlDoc], { type: 'text/html' }));
+        openModal('<div class="modal-head"><strong>🖨️ พรีวิวใบ OPD Card (ครบหน้า 1–2)</strong><button type="button" data-action="close-modal" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">×</button></div><div class="modal-body"><div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:#fff;margin-bottom:12px;">' + built.html + '</div><div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" data-action="trigger-native-print">พิมพ์ทันที</button><a class="btn btn-gold btn-sm" href="' + blobUrl + '" target="_blank" rel="noopener">เปิดแท็บใหม่เพื่อพิมพ์</a><a class="btn btn-outline btn-sm" href="' + blobUrl + '" download="OPD_' + esc(p.hn || 'card') + '.html">บันทึกไฟล์ HTML</a><button type="button" class="btn btn-outline btn-sm" data-action="close-modal">ปิด</button></div></div>', { wide: true });
+      }
+
+      function downloadBackupJSON() { const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'yangqin_clinic_backup_' + todayISO() + '.json'; a.click(); toast('ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว'); }
+      function downloadCSV(filename, headers, rows) { const csv = '\uFEFF' + [headers].concat(rows).map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = filename; a.click(); toast('ส่งออก CSV แล้ว'); }
+
+      document.addEventListener('click', function(evt) {
+        if (evt.target && evt.target.id === 'modalBackdrop') { closeModalSafe(); return; }
+        const svgEl = evt.target.closest('#opdBodyMapSvg');
+        if (svgEl) {
+          const rect = svgEl.getBoundingClientRect();
+          const x = Math.round(((evt.clientX - rect.left) / rect.width) * 520), y = Math.round(((evt.clientY - rect.top) / rect.height) * 260);
+          const idx = state.opd.painPoints.findIndex(p => Math.hypot(p.x - x, p.y - y) < 11);
+          if (idx >= 0) state.opd.painPoints.splice(idx, 1);
+          else state.opd.painPoints.push({ id: 'pt_' + Date.now(), label: 'จุดปวด (' + (x < 130 ? 'ด้านหน้า' : x < 260 ? 'ซ้าย' : x < 390 ? 'ขวา' : 'ด้านหลัง') + ')', x, y });
+          render(); return;
+        }
+        const btn = evt.target.closest('[data-action]');
+        if (!btn) { if (!evt.target.closest('.search-box,.combo-wrap')) document.querySelectorAll('.search-results.open,.combo-menu.open').forEach(m => m.classList.remove('open')); return; }
+        const action = btn.dataset.action, id = btn.dataset.id;
+
+        if (action === 'switch-page') switchPage(btn.dataset.page);
+        else if (action === 'close-modal') closeModalSafe();
+        else if (action === 'confirm-ok') { closeModalSafe(); if (confirmCallback) confirmCallback(); }
+        else if (action === 'backup-json') downloadBackupJSON();
+        else if (action === 'trigger-restore') document.getElementById('restoreFileInput').click();
+        else if (action === 'open-appt') openAppointmentModal();
+        else if (action === 'set-appt-tab') { state.apptTab = btn.dataset.tab; openAppointmentModal(); }
+        else if (action === 'set-appt-mode') { state.apptMode = btn.dataset.mode; openAppointmentModal(); }
+        else if (action === 'select-appt-patient') { state.apptSelectedPid = id; state.apptSearch = ''; openAppointmentModal(); }
+        else if (action === 'clear-appt-patient') { state.apptSelectedPid = null; state.apptSearch = ''; openAppointmentModal(); }
+        else if (action === 'add-appt') {
+          const date = (document.getElementById('ap_date') && document.getElementById('ap_date').value) || state.apptDraftDate || todayISO();
+          const time = (document.getElementById('ap_time') && document.getElementById('ap_time').value) || state.apptDraftTime || '10:00';
+          const note = ((document.getElementById('ap_note') && document.getElementById('ap_note').value) || state.apptDraftNote || '').trim();
+          const newNameEl = document.getElementById('ap_new_name'), newPhoneEl = document.getElementById('ap_new_phone');
+          if (state.apptMode === 'new' || (!state.apptSelectedPid && newNameEl && newNameEl.value.trim())) {
+            const name = ((newNameEl && newNameEl.value) || state.apptDraftName || '').trim();
+            const phone = ((newPhoneEl && newPhoneEl.value) || state.apptDraftPhone || '').trim();
+            if (!name) { toast('กรุณากรอกชื่อคนไข้ใหม่'); return; }
+            state.data.appointments.push({ id: 'appt_' + Date.now(), isNew: true, patientId: null, name, phone, date, time, note, status: 'รอตรวจ' });
+            state.apptDraftName = ''; state.apptDraftPhone = '';
+          } else {
+            const p = state.data.patients.find(x => x.id === state.apptSelectedPid);
+            if (!p) { toast('กรุณาเลือกคนไข้เก่า หรือกด "+ นัดคนไข้ใหม่"'); return; }
+            state.data.appointments.push({ id: 'appt_' + Date.now(), isNew: false, patientId: p.id, name: p.name, phone: p.phone, date, time, note, status: 'รอตรวจ' });
+            state.apptSelectedPid = null;
+          }
+          state.apptDraftNote = '';
+          if (date !== todayISO()) state.apptTab = 'all';
+          persist(); toast('เพิ่มนัดหมายเรียบร้อยแล้ว'); openAppointmentModal();
+        }
+        else if (action === 'toggle-appt-status') { const a = state.data.appointments.find(x => x.id === id); if (a) { a.status = a.status === 'มาแล้ว' ? 'รอตรวจ' : 'มาแล้ว'; persist(); openAppointmentModal(); } }
+        else if (action === 'delete-appt') { state.data.appointments = state.data.appointments.filter(a => a.id !== id); persist(); openAppointmentModal(); }
+        else if (action === 'send-appt-opd') {
+          const a = state.data.appointments.find(x => x.id === id); if (!a) return; a.status = 'มาแล้ว'; closeModalSafe();
+          if (a.patientId) { selectExistingPatientForOpd(a.patientId); if (a.note) state.opd.chiefComplaint = a.note; render(); }
+          else { startNewPatientOpd(); state.opd.name = a.name; state.opd.phone = a.phone || ''; state.opd.chiefComplaint = a.note || ''; switchPage('opd'); }
+        }
+        else if (action === 'cancel-send-opd') { cancelSendToOpd(id || null, btn.dataset.apptId || null); }
+        else if (action === 'select-opd-patient') selectExistingPatientForOpd(id);
+        else if (action === 'new-patient-opd') startNewPatientOpd();
+        else if (action === 'reset-opd') resetOpdForm();
+        else if (action === 'save-opd') saveOpdVisit();
+        else if (action === 'print-opd') { closeModalSafe(); printOpdCard(id); }
+        else if (action === 'edit-visit') editVisitInOpd(id);
+        else if (action === 'go-profile') goToPatientProfile(id);
+        else if (action === 'edit-patient') openEditPatientModal(id);
+        else if (action === 'save-edit-patient') {
+          const p = state.data.patients.find(x => x.id === id); if (!p) return;
+          p.hn = (document.getElementById('ep_hn') && document.getElementById('ep_hn').value.trim()) || p.hn;
+          if (document.getElementById('ep_created')) p.createdAt = document.getElementById('ep_created').value;
+          p.name = document.getElementById('ep_name').value.trim() || p.name;
+          p.idCard = document.getElementById('ep_idcard').value.trim();
+          p.gender = document.getElementById('ep_gender').value;
+          p.dob = document.getElementById('ep_dob').value;
+          p.phone = document.getElementById('ep_phone').value.trim();
+          p.allergy = document.getElementById('ep_allergy').value.trim() || 'ไม่มี';
+          p.underlyingDisease = document.getElementById('ep_disease').value.trim() || 'ไม่มีโรคประจำตัว';
+          if (document.getElementById('ep_em_name')) p.emergencyName = document.getElementById('ep_em_name').value.trim();
+          if (document.getElementById('ep_em_rel')) p.emergencyRelation = document.getElementById('ep_em_rel').value.trim();
+          if (document.getElementById('ep_em_phone')) p.emergencyPhone = document.getElementById('ep_em_phone').value.trim();
+          p.address = document.getElementById('ep_addr').value.trim();
+          if (state.selectedPatientId === p.id && state.opd) Object.assign(state.opd, { hn: p.hn, idCard: p.idCard, name: p.name, gender: p.gender, dob: p.dob, age: getCurrentAge(p), phone: p.phone, address: p.address, allergy: p.allergy, underlyingDisease: p.underlyingDisease, emergencyName: p.emergencyName, emergencyRelation: p.emergencyRelation, emergencyPhone: p.emergencyPhone });
+          persist(); closeModalSafe(); toast('อัปเดตข้อมูลคนไข้ครบทุกช่องแล้ว'); render();
+        }
+        else if (action === 'toggle-opd-basic') { state.showBasicInfoInOpd = !state.showBasicInfoInOpd; render(); }
+        else if (action === 'toggle-opd-vitals') { state.showVitalsInOpd = !state.showVitalsInOpd; render(); }
+        else if (action === 'toggle-opd-directory') { state.opdDirectoryOpen = !state.opdDirectoryOpen; render(); }
+        else if (action === 'toggle-profile-sidebar') { state.profileSidebarHidden = !state.profileSidebarHidden; render(); }
+        else if (action === 'set-profile-scope') { state.profileListScope = btn.dataset.scope; render(); }
+        else if (action === 'select-profile-sidebar') { state.profilePatientId = id; render(); }
+        else if (action === 'jump-billing-section') { const el = document.getElementById('billingSummaryAnchor'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
+        else if (action === 'toggle-menu') { const m = document.getElementById(btn.dataset.target); if (m) m.classList.toggle('open'); }
+        else if (action === 'pick-disease') { const inp = document.getElementById(btn.dataset.input), menu = document.getElementById(btn.dataset.menu); if (inp) { inp.value = btn.dataset.val; if (btn.dataset.isOpd === '1') state.opd.underlyingDisease = btn.dataset.val; } if (menu) menu.classList.remove('open'); }
+        else if (action === 'set-pain-score') { state.opd.painScore = Number(btn.dataset.score); render(); }
+        else if (action === 'set-body-side') { state.bodySide = btn.dataset.side; render(); }
+        else if (action === 'clear-pain-points') { state.opd.painPoints = []; render(); }
+        else if (action === 'add-body-region') { const reg = BODY_REGIONS.find(r => r.id === btn.dataset.region); if (reg) (reg.coords[state.bodySide] || []).forEach((pt, i) => state.opd.painPoints.push({ id: 'pt_' + Date.now() + '_' + i, label: reg.label + ' (' + state.bodySide + ')', x: pt.x, y: pt.y })); render(); }
+        else if (action === 'remove-pain-point') { state.opd.painPoints = state.opd.painPoints.filter(p => p.id !== id); render(); }
+        else if (action === 'adj-needle') { state.opd.needleCount = Math.max(0, Number(state.opd.needleCount || 0) + Number(btn.dataset.delta)); render(); }
+        else if (action === 'clear-needle') { state.opd.needleCount = ''; render(); }
+        else if (action === 'toggle-proc') { const i = state.opd.selectedProcIds.indexOf(id); if (i >= 0) state.opd.selectedProcIds.splice(i, 1); else state.opd.selectedProcIds.push(id); render(); }
+        else if (action === 'toggle-herb-dropdown') { updateOpdHerbSearchResults((document.getElementById('opdHerbSearchInput') || {}).value || '', true); }
+        else if (action === 'add-herb-quick') { const h = state.data.settings.herbs.find(x => x.id === id); if (h) { state.opd.selectedHerbs.push({ uid: 'uh_' + Date.now() + '_' + Math.floor(Math.random() * 1000), stockId: h.id, name: h.name, qty: 1, price: Number(h.price || 0) }); state.herbSearch = ''; render(); } }
+        else if (action === 'adj-opd-herb-qty') { const it = state.opd.selectedHerbs.find(x => x.uid === id); if (it) { it.qty = Math.max(1, it.qty + Number(btn.dataset.delta)); render(); } }
+        else if (action === 'remove-opd-herb') { state.opd.selectedHerbs = state.opd.selectedHerbs.filter(x => x.uid !== id); render(); }
+        else if (action === 'toggle-use-course') { const i = state.opd.useCourseIds.indexOf(id); if (i >= 0) state.opd.useCourseIds.splice(i, 1); else state.opd.useCourseIds.push(id); render(); }
+        else if (action === 'toggle-buy-course') { const i = state.opd.buyCoursePkgIds.indexOf(id); if (i >= 0) state.opd.buyCoursePkgIds.splice(i, 1); else state.opd.buyCoursePkgIds.push(id); render(); }
+        else if (action === 'set-payment') { state.opd.paymentMethod = btn.dataset.method; render(); }
+        else if (action === 'open-avatar-camera') openLiveCameraModal({ mode: 'avatar', patientId: btn.dataset.pid || null, facingMode: 'user' });
+        else if (action === 'pick-avatar-gallery') triggerAvatarGalleryPicker('patient', btn.dataset.pid || null);
+        else if (action === 'clear-avatar') { const pid = btn.dataset.pid || state.selectedPatientId || state.profilePatientId; if (pid) { const p = state.data.patients.find(x => x.id === pid); if (p) p.avatarMediaId = ''; } state.opd.avatarMediaId = ''; persist(); render(); }
+        else if (action === 'open-live-camera') openLiveCameraModal({ mode: btn.dataset.kind || 'image', visitId: id || null, facingMode: 'environment' });
+        else if (action === 'switch-camera-facing') { const s = state.cameraSession || { mode: 'image', facingMode: 'environment' }; s.facingMode = s.facingMode === 'user' ? 'environment' : 'user'; startCameraStream(s.facingMode, s.mode === 'video'); }
+        else if (action === 'capture-camera-photo') {
+          const v = document.getElementById('liveCameraVideo');
+          if (!v || !v.videoWidth) { toast('ยังไม่พร้อมถ่ายภาพ กรุณารอสักครู่'); return; }
+          const s = state.cameraSession || { mode: 'image' }, maxDim = s.mode === 'avatar' ? 600 : 1100;
+          const scale = Math.min(1, maxDim / Math.max(v.videoWidth, v.videoHeight));
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(v.videoWidth * scale)); c.height = Math.max(1, Math.round(v.videoHeight * scale));
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          attachDataUrlToTarget(c.toDataURL('image/jpeg', 0.82), 'image/jpeg', 'cam_' + Date.now() + '.jpg', false);
+        }
+        else if (action === 'toggle-record-video') {
+          const pill = document.getElementById('liveRecPill'), recBtn = document.getElementById('btnStartRec');
+          if (!isRecordingVideo) {
+            if (!activeCameraStream || typeof MediaRecorder === 'undefined') { toast('ไม่รองรับการอัดวิดีโอสด'); return; }
+            recordedChunks = []; activeMediaRecorder = new MediaRecorder(activeCameraStream);
+            activeMediaRecorder.ondataavailable = e => { if (e.data && e.data.size) recordedChunks.push(e.data); };
+            activeMediaRecorder.onstop = () => { const b = new Blob(recordedChunks, { type: activeMediaRecorder.mimeType || 'video/webm' }); readFileAsDataUrl(b).then(url => attachDataUrlToTarget(url, b.type || 'video/webm', 'clip_' + Date.now() + '.webm', true)); };
+            activeMediaRecorder.start(); isRecordingVideo = true; if (pill) pill.style.display = 'inline-block'; if (recBtn) recBtn.textContent = '⏹ หยุดและแนบวิดีโอ';
+          } else if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') activeMediaRecorder.stop();
+        }
+        else if (action === 'camera-fallback-file') { const s = state.cameraSession || {}; triggerCameraFallbackPicker(s.mode, s.visitId, s.patientId); }
+        else if (action === 'trigger-opd-media') { const inp = document.getElementById('opdMediaFileInput'); if (inp) { state.pendingMediaTargetVisitId = null; inp.accept = btn.dataset.kind === 'video' ? 'video/*' : 'image/*'; inp.click(); } }
+        else if (action === 'trigger-visit-media') { let inp = document.getElementById('visitMediaFileInput'); if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'visitMediaFileInput'; inp.multiple = true; inp.style.display = 'none'; document.body.appendChild(inp); } state.pendingMediaTargetVisitId = id; inp.accept = 'image/*,video/*'; inp.click(); }
+        else if (action === 'trigger-native-print') { try { window.print(); } catch (e) {} }
+        else if (action === 'print-monthly') printMonthlyReport();
+        else if (action === 'export-monthly-csv') { const prefix = state.monthlyYear + '-' + String(state.monthlyMonth + 1).padStart(2, '0'); const rows = state.data.visits.filter(v => (v.date || '').startsWith(prefix)).map((v, i) => { const p = state.data.patients.find(x => x.id === v.patientId) || {}; return [shortThaiDate(v.date), i + 1, p.hn || '-', p.name || '-', v.chiefComplaint || '-', v.totalAmount || 0]; }); downloadCSV('monthly_' + prefix + '.csv', ['วันที่','ลำดับ','HN','ชื่อ','อาการ','ยอด'], rows); }
+      });
+
+      document.addEventListener('dblclick', function(evt) {
+        const el = evt.target.closest('[data-dbl-profile]');
+        if (!el) return; evt.preventDefault(); evt.stopPropagation();
+        printOpdCard(el.dataset.dblVisit || '', el.dataset.dblProfile);
+      });
+
+      document.addEventListener('input', function(evt) {
+        const el = evt.target; if (!el) return;
+        if (el.id === 'opdPatientSearchInput') updateOpdPatientSearchResults(el.value);
+        else if (el.id === 'opdHerbSearchInput') updateOpdHerbSearchResults(el.value, true);
+        else if (el.id === 'profileSearchInput') updateProfileSearchResults(el.value);
+        else if (el.id === 'apptSearchInput') updateApptSearchResults(el.value);
+        else if (el.id === 'ap_new_name') state.apptDraftName = el.value;
+        else if (el.id === 'ap_new_phone') state.apptDraftPhone = el.value;
+        else if (el.id === 'ap_date') state.apptDraftDate = el.value;
+        else if (el.id === 'ap_time') state.apptDraftTime = el.value;
+        else if (el.id === 'ap_note') state.apptDraftNote = el.value;
+        else if (el.id === 'hnSearchInput') { state.hnSearch = el.value; const tb = document.getElementById('hnTableBody'); if (tb) tb.innerHTML = buildHnTableRows(el.value); }
+        else if (el.id === 'settingsHerbSearchInput') { state.settingsHerbSearch = el.value; const tb = document.getElementById('settingsHerbTbody'); if (tb) tb.innerHTML = buildSettingsHerbRows(el.value); }
+        else if (el.id === 'opdDiscountInput') { state.opd.discount = Math.max(0, Number(el.value || 0)); updateOpdTotalsDOM(); }
+        else if (el.dataset.opdField) { state.opd[el.dataset.opdField] = el.value; if (el.dataset.opdField === 'dob' && state.opd.dob) state.opd.age = calcAgeFromDob(state.opd.dob, state.opd.date); }
+      });
+
+      document.addEventListener('change', function(evt) {
+        const el = evt.target; if (!el) return;
+        if (el.id === 'profilePatientSelect') { state.profilePatientId = el.value; render(); }
+        else if (el.id === 'avatarGalleryFileInput' && el.files[0]) {
+          compressImageFile(el.files[0], 600, 0.82).then(url => { if (!url) return; const mid = 'med_' + Date.now(); saveMediaItem({ id: mid, type: 'image/jpeg', name: el.files[0].name, caption: 'รูปโปรไฟล์', dataUrl: url }).then(() => { applyAvatarMediaId(mid, state.pendingAvatarTarget); render(); toast('อัปเดตรูปโปรไฟล์แล้ว'); }); });
+          el.value = '';
+        }
+        else if (el.id === 'cameraFallbackFileInput' && el.files[0]) {
+          const f = el.files[0]; state.cameraSession = { mode: el.dataset.camMode || 'image', visitId: el.dataset.visitId || null, patientId: el.dataset.patientId || null };
+          compressImageFile(f, 1100, 0.8).then(url => { if (url) attachDataUrlToTarget(url, 'image/jpeg', f.name, false); });
+          el.value = '';
+        }
+        else if (el.id === 'restoreFileInput' && el.files[0]) {
+          const reader = new FileReader();
+          reader.onload = ev => { try { const parsed = JSON.parse(ev.target.result); if (parsed.patients && parsed.visits) { state.data = parsed; persist(); resetOpdForm(); render(); toast('กู้คืนข้อมูลแล้ว'); } } catch (e) { toast('ไฟล์ไม่ถูกต้อง'); } };
+          reader.readAsText(el.files[0]); el.value = '';
+        }
+      });
+
+      function render() {
+        const root = document.getElementById('appRoot'); if (!root) return;
+        const map = { opd: renderOpdPage, profile: renderProfilePage, monthly: renderMonthlyPage, hn: renderHnPage, finance: renderFinancePage, settings: renderSettingsPage, acupoints: renderAcupointsPage, courses: renderCoursesPage };
+        root.innerHTML = (map[state.currentPage] || renderOpdPage)();
+        updateTodayApptBadge(); hydrateMediaSlots(); hydrateAvatarSlots();
+      }
+
+      function bootApp() { applyThemeSettings(); renderHeaderLogo(); persist(); render(); }
+      if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(bootApp, 0);
+      else document.addEventListener('DOMContentLoaded', bootApp, { once: true });
+      window.onload = bootApp;
+    })();
+  </script>
+</body>
+</html>
